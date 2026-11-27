@@ -257,6 +257,14 @@ def create_app(test_config=None):
                 f"; backup saved to {backup_path}" if backup_path else "",
             )
 
+        from app.migrations.document_title import migrate_document_title
+        migrated, backup_path = migrate_document_title(db.engine)
+        if migrated:
+            app.logger.info(
+                "Document title migration completed%s.",
+                f"; backup saved to {backup_path}" if backup_path else "",
+            )
+
     app.logger.info("Retraction Checker application initialized.")
 
     return app

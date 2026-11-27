@@ -3,8 +3,10 @@ export type ResultsFilter =
   | "retracted"
   | "verified"
   | "missing_doi"
-  | "not_verified";
+  | "not_verified"
+  | "unchecked";
 export type ResultsFilterSelection = ResultsFilter[];
+export type ResultsSort = "year_desc" | "year_asc" | "title_asc" | "title_desc";
 
 type FilterableFinding = {
   doi: string | null;
@@ -51,7 +53,35 @@ export function filterFindings<T extends FilterableFinding>(
     ) {
       return true;
     }
+    if (
+      matches.has("unchecked") &&
+      item.is_retracted !== true &&
+      (item.verification_status === "missing_doi" ||
+        item.verification_status === "not_verified")
+    ) {
+      return true;
+    }
     return false;
+  });
+}
+
+
+export function sortFindings<T extends FilterableFinding>(
+  findings: T[],
+  sort: ResultsSort,
+): T[] {
+  return [...findings].sort((left, right) => {
+    if (sort === "year_desc" || sort === "year_asc") {
+      if (left.year == null) return right.year == null ? 0 : 1;
+      if (right.year == null) return -1;
+      return sort === "year_desc" ? right.year - left.year : left.year - right.year;
+    }
+    const leftTitle = left.title?.trim() || "";
+    const rightTitle = right.title?.trim() || "";
+    if (!leftTitle) return rightTitle ? 1 : 0;
+    if (!rightTitle) return -1;
+    const comparison = leftTitle.localeCompare(rightTitle, undefined, { sensitivity: "base" });
+    return sort === "title_asc" ? comparison : -comparison;
   });
 }
 

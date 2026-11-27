@@ -14,6 +14,7 @@ def save_analysis_results(
     filename: str,
     references: list[dict],
     *,
+    document_title: str | None = None,
     upload_date=None,
     last_checked_at=None,
     commit=True,
@@ -24,6 +25,7 @@ def save_analysis_results(
         document_fields = {
             "user_id": user_id,
             "filename": filename,
+            "document_title": document_title,
             "processing_status": "completed",
         }
         if upload_date is not None:

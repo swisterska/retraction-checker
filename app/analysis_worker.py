@@ -16,6 +16,7 @@ from app.run_grobid_pipeline import process_pdf
 from app.services.grobid import GrobidServiceError
 from app.services.analysis_jobs import guest_access_token, utcnow
 from app.services.database_service import save_analysis_results
+from app.services.pdf_title import extract_document_title
 from app.services.retraction_monitor import (
     ALERT_PREFIX,
     check_saved_references,
@@ -134,6 +135,7 @@ def process_next_job(app):
             return False
         path = Path(job.pdf_path)
         try:
+            document_title = extract_document_title(str(path))
             references = process_pdf(str(path))
             # The user may cancel while GROBID is processing. Re-read the row
             # before persisting results so cancellation cannot become success.
@@ -147,10 +149,15 @@ def process_next_job(app):
                 job.document_id = save_analysis_results(
                     user_id=job.user_id,
                     filename=job.filename,
+                    document_title=document_title,
                     references=references,
                 )
             else:
-                report = guest_report_payload(job.filename, references)
+                report = guest_report_payload(
+                    job.filename,
+                    references,
+                    document_title=document_title,
+                )
                 report["document"]["id"] = job.id
                 report["expires_at"] = (utcnow() + timedelta(hours=48)).isoformat() + "Z"
                 job.report_json = json.dumps(report)

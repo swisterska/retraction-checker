@@ -1,0 +1,440 @@
+/* Document page styles */
+
+
+.result-title {
+  overflow-wrap: anywhere;
+}
+.document-timestamps {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+  color: #728078;
+  font-size: 13px;
+}
+.document-timestamps p {
+  margin: 0;
+  line-height: 1.6;
+}
+.document-timestamps strong {
+  color: #34463d;
+}
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 32px 0 42px;
+}
+.summary-card {
+  padding: 20px 22px;
+  background: #fff;
+  border: 1px solid #e6ebe5;
+  border-radius: 12px;
+  display: grid;
+  gap: 12px;
+  color: #78857c;
+  font-size: 12px;
+}
+.summary-card-action {
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  font-size: 12px;
+  color: #78857c;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+.summary-card-action:hover,
+.summary-card-action:focus-visible {
+  border-color: #b9d1c1;
+  outline: none;
+}
+.summary-card-action.summary-selected {
+  background: #f0f7f2;
+  border-color: #6b9d7d;
+  box-shadow: 0 0 0 2px rgba(75, 126, 91, 0.12);
+}
+.summary-card-action strong {
+  color: #a34a32;
+}
+.summary-card strong {
+  font:
+    700 30px Manrope,
+    sans-serif;
+  color: #263a2f;
+}
+.summary-warning strong {
+  color: #a34a32;
+}
+.summary-clear strong {
+  color: #32704d;
+}
+.result-heading {
+  align-items: center;
+}
+.result-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.filter-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #68776e;
+}
+.filter-toggle input {
+  accent-color: #205b43;
+}
+.finding-list {
+  display: grid;
+  gap: 12px;
+}
+.finding-card {
+  background: white;
+  border: 1px solid #e6ebe5;
+  border-radius: 12px;
+  padding: 19px 21px;
+}
+.finding-compact-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+.finding-main {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-width: 0;
+}
+.finding-main h3 {
+  font: 700 15px/1.45 Manrope, sans-serif;
+  margin: 0;
+  color: #263a2f;
+}
+.finding-year {
+  color: #78857c;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.finding-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+}
+.metadata {
+  font-size: 11px;
+  color: #66746b;
+  margin: 14px 0 0;
+  overflow-wrap: anywhere;
+}
+.metadata b {
+  color: #98a39b;
+  margin-right: 8px;
+  font-size: 9px;
+  letter-spacing: 0.8px;
+}
+.finding-details {
+  margin-top: 14px;
+  padding-top: 13px;
+  border-top: 1px solid #edf0ec;
+}
+.finding-authors {
+  margin: 0;
+  color: #78857c;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.verification-note {
+  margin: 12px 0 0;
+  color: #53645a;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.retraction-info {
+  margin-top: 15px;
+  padding: 13px 15px;
+  background: #fff8f4;
+  border-left: 3px solid #d98466;
+  border-radius: 0 8px 8px 0;
+  font-size: 12px;
+  color: #70473c;
+}
+.retraction-info strong {
+  font-size: 11px;
+}
+.retraction-info p {
+  margin: 7px 0;
+}
+.retraction-info small {
+  color: #a0776b;
+}
+@media (max-width: 760px) {
+  .summary-grid {
+    gap: 9px;
+    grid-template-columns: 1fr;
+  }
+  .summary-card {
+    padding: 16px;
+  }
+  .finding-compact-row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .finding-actions {
+    flex-wrap: wrap;
+  }
+}
+
+.filter-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #68776e;
+}
+.filter-toggle input {
+  accent-color: #205b43;
+}
+.filter-panel {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 18px;
+}
+.filter-header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.filter-options {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 12px 14px;
+  padding: 12px 14px;
+  border: 1px solid #e3e9e4;
+  border-radius: 10px;
+  background: #f7faf8;
+}
+.filter-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #334a3f;
+  cursor: pointer;
+  user-select: none;
+}
+.filter-option input {
+  width: 14px;
+  height: 14px;
+  accent-color: #205b43;
+}
+.status-help-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid #dbe4dd;
+  border-radius: 50%;
+  background: #edf2ee;
+  color: #274a3a;
+  font:
+    700 14px/1 Manrope,
+    sans-serif;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.status-help-popover {
+  padding: 12px 14px;
+  border: 1px solid #e3e9e4;
+  border-radius: 10px;
+  background: #fff;
+  color: #334a3f;
+  box-shadow: 0 8px 18px rgba(28, 50, 37, 0.08);
+}
+.status-help-popover ul {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.status-help-popover strong {
+  color: #1f4032;
+}
+.active-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 999px;
+  border: 1px solid #d8dfd9;
+  background: #eef1ee;
+  color: #2d4138;
+  font:
+    600 12px/1 Manrope,
+    sans-serif;
+  cursor: pointer;
+}
+.filter-chip span {
+  font-size: 16px;
+  line-height: 1;
+  color: #688078;
+}
+.filter-chip:hover {
+  background: #e7ece8;
+}
+.reference-search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 16px;
+}
+.reference-search {
+  width: 100%;
+  box-sizing: border-box;
+  height: 42px;
+  border: 1px solid #dfe8e0;
+  border-radius: 10px;
+  background: #fff;
+  color: #1d332c;
+  padding: 0 14px;
+  font-size: 13px;
+}
+.reference-search:focus {
+  outline: 3px solid #e4f0e8;
+  border-color: #5a9878;
+}
+.copy-search-button,
+.pubmed-link,
+.expand-reference-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid #dfe7e0;
+  border-radius: 8px;
+  background: #f6faf7;
+  color: #2a5847;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+  flex-shrink: 0;
+}
+.copy-search-button svg,
+.pubmed-link svg,
+.expand-reference-button svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.copy-search-button:hover,
+.pubmed-link:hover,
+.expand-reference-button:hover {
+  background: #eaf3ee;
+  border-color: #cfe0d4;
+}
+.copy-search-button:focus-visible,
+.pubmed-link:focus-visible,
+.expand-reference-button:focus-visible,
+.sort-button:focus-visible,
+.sort-option:focus-visible {
+  outline: 2px solid #8ebda0;
+  outline-offset: 2px;
+}
+.expand-reference-button svg {
+  transition: transform 0.16s ease;
+}
+.expand-reference-button.expanded svg {
+  transform: rotate(180deg);
+}
+.sort-menu-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+.sort-button {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid #dfe8e0;
+  border-radius: 10px;
+  background: #fff;
+  color: #2a5847;
+  cursor: pointer;
+}
+.sort-button svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sort-button:hover {
+  background: #f4f8f5;
+  border-color: #cfe0d4;
+}
+.sort-menu {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 8px);
+  right: 0;
+  width: max-content;
+  min-width: 190px;
+  padding: 6px;
+  border: 1px solid #e1e8e2;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 10px 24px rgba(28, 50, 37, 0.12);
+}
+.sort-option {
+  display: block;
+  width: 100%;
+  padding: 9px 11px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #334a3f;
+  text-align: left;
+  font: 500 12px/1.4 Manrope, sans-serif;
+  cursor: pointer;
+}
+.sort-option:hover,
+.sort-option.selected {
+  background: #edf5ef;
+  color: #205b43;
+}
+.filter-toggle select {
+  border: 1px solid #dce3dd;
+  border-radius: 8px;
+  background: #fff;
+  color: #34443b;
+  padding: 8px 10px;
+  font: inherit;
+  cursor: pointer;
+}
+.filter-toggle select:focus {
+  outline: 3px solid #e4f0e8;
+  border-color: #5a9878;
+}

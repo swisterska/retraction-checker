@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { filterFindings, searchFindings } from "../src/resultsFilter.ts";
+import { filterFindings, searchFindings, sortFindings } from "../src/resultsFilter.ts";
 
 const findings = [
   {
@@ -33,6 +33,14 @@ const findings = [
     authors: "Jones, E.",
     doi: "   ",
     is_retracted: null,
+    verification_status: "not_verified",
+  },
+  {
+    reference_id: 5,
+    title: "DOI could not be confirmed",
+    authors: "Green, F.",
+    doi: "10.1234/unconfirmed",
+    is_retracted: false,
     verification_status: "not_verified",
   },
 ];
@@ -73,7 +81,16 @@ test("no retraction notice found filter returns only neutral findings", () => {
     filterFindings(findings, ["not_verified"]).map(
       ({ reference_id }) => reference_id,
     ),
-    [4],
+    [4, 5],
+  );
+});
+
+test("unchecked filter includes missing DOI and unconfirmed DOI references", () => {
+  assert.deepEqual(
+    filterFindings(findings, "unchecked").map(
+      ({ reference_id }) => reference_id,
+    ),
+    [3, 4, 5],
   );
 });
 
@@ -82,7 +99,7 @@ test("multiple filters can be combined in the dropdown selection", () => {
     filterFindings(findings, ["missing_doi", "not_verified"]).map(
       ({ reference_id }) => reference_id,
     ),
-    [3, 4],
+    [3, 4, 5],
   );
 });
 
@@ -108,4 +125,20 @@ test("reference search matches title, author, DOI and citation fragments", () =>
     ).map(({ reference_id }) => reference_id),
     [1],
   );
+});
+
+
+test("references can be sorted by publication year in both directions", () => {
+  const papers = [
+    { ...findings[0], year: 2020 },
+    { ...findings[1], year: 2017 },
+    { ...findings[2], year: null },
+  ];
+  assert.deepEqual(sortFindings(papers, "year_desc").map(({ reference_id }) => reference_id), [1, 2, 3]);
+  assert.deepEqual(sortFindings(papers, "year_asc").map(({ reference_id }) => reference_id), [2, 1, 3]);
+});
+
+test("references can be sorted alphabetically in both directions", () => {
+  assert.deepEqual(sortFindings(findings, "title_asc").map(({ reference_id }) => reference_id), [5, 1, 3, 4, 2]);
+  assert.deepEqual(sortFindings(findings, "title_desc").map(({ reference_id }) => reference_id), [2, 4, 3, 1, 5]);
 });

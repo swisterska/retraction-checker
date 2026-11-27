@@ -68,6 +68,7 @@ class UploadedDocument(db.Model):
     user_id = db.Column(db.Integer, nullable=False, index=True)
 
     filename = db.Column(db.String(255), nullable=False)
+    document_title = db.Column(db.String(500), nullable=True)
     upload_date = db.Column(db.DateTime, default=utc_now, nullable=False)
     last_checked_at = db.Column(db.DateTime, default=utc_now, nullable=True)
     processing_status = db.Column(db.String(50), default="pending", nullable=False)
@@ -124,6 +125,8 @@ class RetractedPublication(db.Model):
     """Store details about a publication listed as retracted."""
 
     __tablename__ = "retracted_publications"
+
+    id = db.Column(db.Integer, primary_key=True)
 
     # Information about the retracted publication
     doi = db.Column(db.String(255), unique=True)
@@ -214,6 +217,7 @@ class AnalysisJob(db.Model):
     report_json = db.Column(db.Text, nullable=True)
 
     # Dates of creation, last update, and completion of the job. 
+    created_at = db.Column(db.DateTime, default=utc_now, nullable=False)
     updated_at = db.Column(db.DateTime, default=utc_now, onupdate=utc_now, nullable=False)
     finished_at = db.Column(db.DateTime, nullable=True)
 

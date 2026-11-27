@@ -182,6 +182,47 @@ def client(monkeypatch, tmp_path):
         db.drop_all()
 
 
+def test_public_stats_counts_completed_papers(client):
+    from app.models import AnalysisJob, UploadedDocument
+
+    initial = client.get("/api/stats")
+    assert initial.status_code == 200
+    assert initial.json["papers_analyzed"] == 0
+
+    with client.application.app_context():
+        document = UploadedDocument(
+            user_id=1,
+            filename="saved-paper.pdf",
+            processing_status="completed",
+        )
+        db.session.add(document)
+        db.session.flush()
+        db.session.add_all([
+            AnalysisJob(
+                id="a" * 32,
+                guest_owner="guest-owner",
+                email="guest@example.com",
+                filename="guest-paper.pdf",
+                pdf_path="/tmp/guest-paper.pdf",
+                status="completed",
+                report_json="{}",
+            ),
+            AnalysisJob(
+                id="b" * 32,
+                guest_owner="guest-owner-2",
+                email="failed@example.com",
+                filename="failed-paper.pdf",
+                pdf_path="/tmp/failed-paper.pdf",
+                status="failed",
+            ),
+        ])
+        db.session.commit()
+
+    stats = client.get("/api/stats")
+    assert stats.status_code == 200
+    assert stats.json["papers_analyzed"] == 2
+
+
 def test_document_refresh_requires_valid_csrf_token(client, monkeypatch):
     monkeypatch.setattr(
         "app.route_modules.documents.ensure_retractions_dataset",
@@ -625,7 +666,11 @@ def test_analyze_saves_results_for_valid_pdf(client):
     assert results_response.json["results"][1]["verification_status"] == "verified"
 
 
-def test_documents_history_includes_analyzed_document(client):
+def test_documents_history_includes_analyzed_document(client, monkeypatch):
+    monkeypatch.setattr(
+        "app.route_modules.documents.extract_document_title",
+        lambda _path: "A title read from the PDF",
+    )
     upload_response = client.post(
         "/api/analyze",
         data={
@@ -648,8 +693,16 @@ def test_documents_history_includes_analyzed_document(client):
     document = response.json["documents"][0]
 
     assert document["filename"] == "history_test.pdf"
+    assert document["document_title"] == "A title read from the PDF"
     assert document["total_references"] == 2
     assert document["retracted_references"] == 1
+
+    report_response = client.get(
+        f"/api/documents/{document['id']}/results"
+    )
+    assert report_response.json["document"]["document_title"] == (
+        "A title read from the PDF"
+    )
 
 
 def test_delete_document_cascades_analysis_but_preserves_publication_and_notification(

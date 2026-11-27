@@ -112,6 +112,7 @@ def claim_guest_reports_for_user(user) -> int:
             job.document_id = save_analysis_results(
                 user_id=user.id,
                 filename=job.filename,
+                document_title=(report.get("document") or {}).get("document_title"),
                 references=references,
                 upload_date=job.finished_at or job.created_at,
                 last_checked_at=job.finished_at or job.created_at,

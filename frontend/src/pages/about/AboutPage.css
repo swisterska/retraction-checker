@@ -1,0 +1,96 @@
+/* About page styles */
+
+
+.about-shell {
+  display: flex;
+  flex-direction: column;
+}
+@media (max-width: 760px) {
+  .about-main {
+    padding-top: 30px;
+  }
+  .about-section {
+    padding: 19px;
+  }
+  .about-contact dl {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+.about-main {
+  width: min(850px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 44px 0 58px;
+  flex: 1;
+}
+.about-main > .back-link {
+  display: inline-block;
+  margin-bottom: 30px;
+}
+.about-main h1 {
+  margin: 0 0 12px;
+  color: #18392d;
+  font: 800 clamp(38px, 5vw, 54px)/1.1 Manrope, sans-serif;
+  letter-spacing: -2px;
+}
+.about-lede {
+  max-width: 690px;
+  margin: 0;
+  color: #708078;
+  font-size: 17px;
+  line-height: 1.7;
+}
+.about-section {
+  margin-top: 28px;
+  padding: 23px 25px;
+  border: 1px solid #e4e9e3;
+  border-radius: 12px;
+  background: #fff;
+}
+.about-section h2 {
+  margin: 0 0 10px;
+  color: #294438;
+  font: 700 17px Manrope, sans-serif;
+}
+.about-section p,
+.about-section li {
+  color: #64746b;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.about-section p {
+  margin: 8px 0 0;
+}
+.about-section ul {
+  margin: 0;
+  padding-left: 20px;
+}
+.about-source-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-top: 17px !important;
+}
+.about-source-links a,
+.about-contact a {
+  color: #205b43;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.about-contact dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+}
+.about-contact dt {
+  color: #8a958e;
+  font-size: 11px;
+}
+.about-contact dd {
+  margin: 4px 0 0;
+  color: #34443b;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}

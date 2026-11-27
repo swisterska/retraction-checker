@@ -7,6 +7,7 @@ import time
 from uuid import uuid4
 
 from flask import current_app, jsonify, request, session
+from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import joinedload, selectinload
 
@@ -34,6 +35,7 @@ from app.services.analysis_jobs import (
     job_payload,
 )
 from app.services.pdf_validation import PdfValidationError, validate_pdf
+from app.services.pdf_title import extract_document_title
 from app.services.retractions import (
     RetractionDataError,
     RetractionService,
@@ -205,7 +207,7 @@ def drain_queued_analysis(app):
         return False
 
 
-def guest_report_payload(filename, references):
+def guest_report_payload(filename, references, document_title=None):
     results = []
     for reference_id, reference in enumerate(references, start=1):
         doi = reference.get("doi")
@@ -256,6 +258,7 @@ def guest_report_payload(filename, references):
         "document": {
             "id": None,
             "filename": filename,
+            "document_title": document_title,
             "upload_date": datetime.now(timezone.utc).isoformat(),
             "processing_status": "completed",
         },
@@ -271,6 +274,26 @@ def register_document_routes(app):
     """Register document analysis and history routes."""
 
     cleanup_stale_uploads(Path(app.root_path).parent / "uploads")
+
+    @app.route("/api/stats", methods=["GET"])
+    def public_stats():
+        """Return the total number of completed papers analyzed by the app."""
+        completed_jobs = AnalysisJob.query.filter_by(status="completed")
+        job_document_ids = select(AnalysisJob.document_id).where(
+            AnalysisJob.status == "completed",
+            AnalysisJob.document_id.isnot(None),
+        )
+        completed_documents_without_jobs = (
+            UploadedDocument.query
+            .filter_by(processing_status="completed")
+            .filter(~UploadedDocument.id.in_(job_document_ids))
+            .count()
+        )
+
+        return jsonify({
+            "status": "success",
+            "papers_analyzed": completed_jobs.count() + completed_documents_without_jobs,
+        }), 200
 
     if app.config.get("APP_ENV") != "production":
 
@@ -291,11 +314,13 @@ def register_document_routes(app):
                 }), 404
 
             try:
+                document_title = extract_document_title(str(pdf_path))
                 references = process_pdf(str(pdf_path))
 
                 document_id = save_analysis_results(
                     user_id=current_user_id(),
                     filename="testychat.pdf",
+                    document_title=document_title,
                     references=references,
                 )
 
@@ -329,12 +354,14 @@ def register_document_routes(app):
         uploaded_file = request.files["file"]
         try:
             with temporary_uploaded_pdf(app, uploaded_file) as pdf_path:
+                document_title = extract_document_title(str(pdf_path))
                 references = process_pdf(str(pdf_path))
             if not references:
                 return error_response("NO_REFERENCES_FOUND", "No references were found in this document.", 422)
             filename = Path(uploaded_file.filename).name
             document_id = save_analysis_results(
-                user_id=current_user_id(), filename=filename, references=references,
+                user_id=current_user_id(), filename=filename,
+                document_title=document_title, references=references,
             )
             return jsonify({
                 "status": "success", "document_id": document_id,
@@ -648,6 +675,7 @@ def register_document_routes(app):
             "document": {
                 "id": document.id,
                 "filename": document.filename,
+                "document_title": document.document_title,
                 "upload_date": _utc_isoformat(document.upload_date),
                 "last_checked_at": _utc_isoformat(document.last_checked_at),
                 "processing_status": document.processing_status,
@@ -897,6 +925,7 @@ def register_document_routes(app):
             document_list.append({
                 "id": document.id,
                 "filename": document.filename,
+                "document_title": document.document_title,
                 "upload_date": _utc_isoformat(document.upload_date),
                 "last_checked_at": _utc_isoformat(document.last_checked_at),
                 "processing_status": document.processing_status,
