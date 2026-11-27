@@ -18,6 +18,7 @@ import { AboutPage } from "./pages/about/AboutPage";
 import { GuestPage } from "./pages/guest/GuestPage";
 import { DashboardPage } from "./pages/dashboard/DashboardPage";
 import { DocumentPage } from "./pages/document/DocumentPage";
+import { ProfilePage } from "./pages/profile/ProfilePage";
 
 function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -140,6 +141,16 @@ function App() {
               />
             ) : (
               <LandingPage />
+            )
+          }
+        />
+        <Route
+          path="/profile"
+          element={
+            user ? (
+              <ProfilePage user={user} onLogout={logout} />
+            ) : (
+              <Navigate to="/login" replace />
             )
           }
         />

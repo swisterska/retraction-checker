@@ -571,6 +571,9 @@ def register_auth_routes(app):
             }), 401
 
         clear_user_history(user)
+        from app.route_modules.scholar import delete_scholar_publications
+
+        delete_scholar_publications(user.id)
         db.session.delete(user)
         db.session.commit()
         session.clear()

@@ -421,6 +421,9 @@ export function DashboardPage({
       <header className="topbar">
         <Brand />
         <div className="account">
+          <Link className="quiet-button" to="/profile">
+            Profile
+          </Link>
           <Link className="quiet-button" to="/about">
             About
           </Link>

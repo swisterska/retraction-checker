@@ -47,3 +47,40 @@ export type Finding = {
     retraction_reason: string | null;
   };
 };
+
+export type ScholarStatus =
+  | "checked"
+  | "processing"
+  | "missing"
+  | "failed"
+  | "ignored";
+
+export type ScholarPublication = {
+  id: number;
+  title: string;
+  authors: string | null;
+  publication: string | null;
+  year: number | null;
+  status: ScholarStatus;
+  match_method: "upload" | "title" | "filename" | null;
+  document: null | {
+    id: number;
+    filename: string;
+    document_title: string | null;
+    processing_status: string;
+  };
+  job: null | {
+    job_id: string;
+    status: "queued" | "running" | "failed" | "completed" | "cancelled";
+    filename: string;
+    error_code: string | null;
+  };
+};
+
+export type ScholarList = {
+  source_filename: string | null;
+  imported_at: string | null;
+  summary: Record<ScholarStatus | "total", number>;
+  publications: ScholarPublication[];
+  imported_count?: number;
+};

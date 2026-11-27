@@ -35,6 +35,7 @@ def register_routes(app: Flask) -> None:
     # Register the routes for user accounts and documents.
     from app.route_modules.auth import register_auth_routes
     from app.route_modules.documents import register_document_routes
+    from app.route_modules.scholar import register_scholar_routes
 
     @app.route("/")
     def index():
@@ -42,3 +43,4 @@ def register_routes(app: Flask) -> None:
 
     register_auth_routes(app)
     register_document_routes(app)
+    register_scholar_routes(app)

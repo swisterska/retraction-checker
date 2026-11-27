@@ -1,0 +1,394 @@
+/* Profile page: Google Scholar publication list */
+
+.profile .back-link {
+  margin-bottom: 22px;
+}
+.profile-icon {
+  font-family: Georgia, serif;
+  padding-top: 14px;
+}
+.profile-notices {
+  margin: -14px 0 18px;
+}
+
+/* Empty state: how to export + drop zone */
+.scholar-import {
+  background: #fff;
+  border: 1px solid #e6ebe5;
+  border-radius: 14px;
+  padding: 26px 27px;
+  box-shadow: 0 8px 25px #273b2d08;
+  display: grid;
+  gap: 22px;
+}
+.scholar-import-copy {
+  display: flex;
+  gap: 15px;
+  align-items: flex-start;
+}
+.scholar-import-copy h2,
+.scholar-summary h2 {
+  font:
+    700 18px Manrope,
+    sans-serif;
+  margin: 0 0 5px;
+}
+.scholar-import-copy p,
+.scholar-summary-copy p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #6f7d75;
+}
+.scholar-logo {
+  height: 42px;
+  width: 42px;
+  min-width: 42px;
+  border-radius: 12px;
+  background: #e8f0fb;
+  color: #3367b5;
+  display: grid;
+  place-items: center;
+  font:
+    800 14px Manrope,
+    sans-serif;
+}
+.scholar-steps {
+  list-style: none;
+  counter-reset: step;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.scholar-steps li {
+  counter-increment: step;
+  display: grid;
+  gap: 5px;
+  padding: 14px 15px 15px;
+  border-radius: 11px;
+  background: #f7faf8;
+  border: 1px solid #edf1ee;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #6c7a72;
+}
+.scholar-steps li::before {
+  content: counter(step);
+  height: 22px;
+  width: 22px;
+  border-radius: 50%;
+  background: #205b43;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.scholar-steps strong {
+  color: #2c3f35;
+  font-size: 13px;
+}
+.scholar-steps a {
+  color: #205b43;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.scholar-dropzone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  padding: 26px;
+  border: 1.5px dashed #c9dbcf;
+  border-radius: 12px;
+  background: #fbfcfb;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.scholar-dropzone:hover,
+.scholar-dropzone.dragging {
+  background: #f1f7f3;
+  border-color: #5a9878;
+}
+.scholar-dropzone.disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.scholar-dropzone > span:last-of-type {
+  display: grid;
+  gap: 4px;
+}
+.scholar-dropzone strong {
+  font-size: 14px;
+  color: #23382e;
+}
+.scholar-dropzone small {
+  font-size: 11px;
+  color: #8d9992;
+}
+.scholar-dropzone input {
+  display: none;
+}
+
+/* Summary card */
+.scholar-summary {
+  background: #fff;
+  border: 1px solid #e6ebe5;
+  border-radius: 14px;
+  padding: 22px 25px;
+  box-shadow: 0 8px 25px #273b2d08;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+.scholar-summary-copy {
+  flex: 1;
+  min-width: 0;
+}
+.scholar-summary-copy .eyebrow {
+  margin-bottom: 6px;
+}
+.scholar-summary-copy small {
+  display: block;
+  margin-top: 8px;
+  font-size: 11px;
+  color: #9aa59e;
+}
+.scholar-summary-actions {
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+}
+.scholar-ring {
+  width: 84px;
+  height: 84px;
+  flex: 0 0 auto;
+}
+.scholar-ring circle {
+  fill: none;
+  stroke-width: 8;
+}
+.scholar-ring-track {
+  stroke: #edf2ee;
+}
+.scholar-ring-value {
+  stroke: #2e7a55;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.5s ease;
+}
+.scholar-ring text {
+  font:
+    800 16px Manrope,
+    sans-serif;
+  fill: #1e3a2d;
+}
+
+/* Filters */
+.scholar-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 26px 0 14px;
+}
+.scholar-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1px solid #e1e8e2;
+  background: #fff;
+  color: #4b5d53;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.scholar-tabs button span {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #eef2ef;
+  color: #66766d;
+  font-size: 11px;
+}
+.scholar-tabs button.active {
+  background: #205b43;
+  border-color: #205b43;
+  color: #fff;
+}
+.scholar-tabs button.active span {
+  background: #ffffff2b;
+  color: #fff;
+}
+
+/* Publication list */
+.scholar-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: #fff;
+  border: 1px solid #e6ebe5;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.scholar-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 19px;
+  border-bottom: 1px solid #edf0ec;
+}
+.scholar-row:last-child {
+  border-bottom: 0;
+}
+.scholar-row:hover {
+  background: #f9fbf9;
+}
+.scholar-status-dot {
+  width: 9px;
+  height: 9px;
+  min-width: 9px;
+  border-radius: 50%;
+  background: #c8d1cb;
+}
+.status-checked .scholar-status-dot {
+  background: #3d8a62;
+}
+.status-missing .scholar-status-dot {
+  background: #d9a93a;
+}
+.status-failed .scholar-status-dot {
+  background: #c45f49;
+}
+.status-processing .scholar-status-dot {
+  background: #7aa7cf;
+}
+.status-ignored {
+  opacity: 0.7;
+}
+.scholar-row-main {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+.scholar-row-main strong {
+  font-size: 13px;
+  line-height: 1.45;
+  color: #1d2f26;
+}
+.scholar-row-main small {
+  font-size: 11px;
+  color: #89948d;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.scholar-row-main .scholar-match {
+  color: #3d7656;
+}
+.scholar-row-main .scholar-error {
+  color: #a34a32;
+  white-space: normal;
+}
+.scholar-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+}
+.scholar-row-actions .result-badge {
+  gap: 6px;
+}
+.upload-button.small {
+  padding: 8px 12px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.analysis-spinner.small {
+  width: 10px;
+  height: 10px;
+  border-width: 1.5px;
+}
+.muted-action {
+  color: #7d8a83;
+  font-size: 12px;
+}
+.muted-action:hover {
+  color: #205b43;
+}
+.refresh-button:disabled,
+.quiet-button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+@media (max-width: 760px) {
+  .scholar-steps {
+    grid-template-columns: 1fr;
+  }
+  .scholar-summary {
+    flex-wrap: wrap;
+    padding: 19px;
+  }
+  .scholar-summary-actions {
+    justify-items: start;
+    grid-auto-flow: column;
+    align-items: center;
+  }
+  .scholar-row {
+    flex-wrap: wrap;
+    padding: 14px 12px;
+  }
+  .scholar-row-actions {
+    width: 100%;
+    padding-left: 23px;
+    flex-wrap: wrap;
+  }
+}
+
+/* Title check before uploading a PDF for a listed paper */
+.title-check-dialog {
+  width: min(520px, 100%);
+}
+.title-compare {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0 4px;
+}
+.title-compare div {
+  padding: 11px 13px;
+  border-radius: 10px;
+  background: #f4f8f5;
+  border: 1px solid #e3ece5;
+}
+.title-compare .title-compare-found {
+  background: #fff7ef;
+  border-color: #f1dfcc;
+}
+.title-compare dt {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: #6f8077;
+  margin-bottom: 4px;
+}
+.title-compare dd {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #22352b;
+}
+.title-compare em {
+  color: #8d9992;
+}
+.title-check-dialog .confirm-actions {
+  align-items: center;
+  flex-wrap: wrap;
+}

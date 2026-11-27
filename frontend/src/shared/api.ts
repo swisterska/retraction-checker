@@ -1,16 +1,23 @@
-type ApiErrorPayload = { code?: string; message?: string };
+type ApiErrorPayload = {
+  code?: string;
+  message?: string;
+  [key: string]: unknown;
+};
 
 const API = "/api";
 
 export class ApiRequestError extends Error {
   status: number;
   code?: string;
+  /** The full JSON error body, for errors that carry extra details. */
+  payload: ApiErrorPayload;
 
   constructor(status: number, payload: ApiErrorPayload) {
     super(payload.message || `Request failed (${status})`);
     this.name = "ApiRequestError";
     this.status = status;
     this.code = payload.code;
+    this.payload = payload;
   }
 }
 

@@ -236,3 +236,33 @@ class BackgroundTaskState(db.Model):
     last_success_at = db.Column(db.DateTime, nullable=True)
 
 
+
+
+class ScholarPublication(db.Model):
+    """Store one publication imported from a user's Google Scholar CSV export.
+
+    The list lets the profile page show which of the author's papers already
+    have a reference check and which PDFs are still missing.
+    """
+
+    __tablename__ = "scholar_publications"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, nullable=False, index=True)
+
+    title = db.Column(db.String(500), nullable=False)
+    # Lower-case title without punctuation, used for matching uploaded PDFs.
+    normalized_title = db.Column(db.String(500), nullable=False)
+    authors = db.Column(db.Text, nullable=True)
+    publication = db.Column(db.String(500), nullable=True)
+    year = db.Column(db.Integer, nullable=True)
+
+    # Document explicitly uploaded for this publication from the profile page.
+    document_id = db.Column(db.Integer, nullable=True)
+    # Analysis job started from the profile page that has not finished yet.
+    pending_job_id = db.Column(db.String(32), nullable=True)
+    # The user marked this entry as not theirs or not relevant.
+    is_ignored = db.Column(db.Boolean, nullable=False, default=False)
+
+    source_filename = db.Column(db.String(255), nullable=True)
+    imported_at = db.Column(db.DateTime, default=utc_now, nullable=False)
