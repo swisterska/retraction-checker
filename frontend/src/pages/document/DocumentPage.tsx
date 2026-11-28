@@ -15,6 +15,8 @@ import type { AnalysisReport, Finding } from "../../shared/types";
 import { filterFindings, searchFindings, sortFindings } from "../../resultsFilter";
 import type { ResultsFilter, ResultsSort } from "../../resultsFilter";
 import { Brand } from "../../components/Brand";
+import { YearChart, matchesYear } from "../../components/YearChart";
+import type { YearSelection } from "../../components/YearChart";
 
 export function DocumentPage({ guest = false }: { guest?: boolean }) {
   const { id } = useParams();
@@ -28,6 +30,7 @@ export function DocumentPage({ guest = false }: { guest?: boolean }) {
   const [watchList, setWatchList] = useState<number[]>([]);
   const [refreshingReport, setRefreshingReport] = useState(false);
   const [referenceQuery, setReferenceQuery] = useState("");
+  const [yearFilter, setYearFilter] = useState<YearSelection | null>(null);
   const [sortMode, setSortMode] = useState<ResultsSort>("year_desc");
   const [sortMenuOpen, setSortMenuOpen] = useState(false);
   const [expandedReferenceIds, setExpandedReferenceIds] = useState<number[]>([]);
@@ -218,7 +221,9 @@ export function DocumentPage({ guest = false }: { guest?: boolean }) {
       (item.verification_status === "missing_doi" ||
         item.verification_status === "not_verified"),
   ).length;
-  const findings = filterFindings(data.results, resultFilter);
+  const findings = filterFindings(data.results, resultFilter).filter(
+    (item) => yearFilter === null || matchesYear(item, yearFilter),
+  );
   const matchingFindings = sortFindings(
     searchFindings(findings, referenceQuery),
     sortMode,
@@ -233,7 +238,12 @@ export function DocumentPage({ guest = false }: { guest?: boolean }) {
           {guest ? "← Retraction Checker" : "← All documents"}
         </Link>
         <p className="eyebrow">ANALYSIS REPORT</p>
-        <h1 className="result-title">{data.document.filename}</h1>
+        <h1 className="result-title">
+          {data.document.title || data.document.filename}
+        </h1>
+        {data.document.title && data.document.title !== data.document.filename && (
+          <p className="result-filename">{data.document.filename}</p>
+        )}
         {guest ? (
           <p className="muted">
             Analyzed {formatTimestamp(data.document.upload_date)}
@@ -280,10 +290,24 @@ export function DocumentPage({ guest = false }: { guest?: boolean }) {
             <strong>{uncheckedCount}</strong>
           </button>
         </section>
+        <YearChart
+          findings={data.results}
+          selected={yearFilter}
+          onSelect={(selection) => {
+            setYearFilter(selection);
+            if (selection) {
+              window.requestAnimationFrame(() =>
+                document
+                  .getElementById("findings-heading")
+                  ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+              );
+            }
+          }}
+        />
         <div className="section-heading result-heading">
           <div>
             <p className="eyebrow">REFERENCE DETAILS</p>
-            <h2>Findings</h2>
+            <h2 id="findings-heading">Findings</h2>
           </div>
           <div className="result-actions">
             <button
@@ -410,9 +434,20 @@ export function DocumentPage({ guest = false }: { guest?: boolean }) {
               </ul>
             </div>
           ) : null}
-          {resultFilter.includes("all") ? null : (
+          {resultFilter.includes("all") && !yearFilter ? null : (
             <div className="active-filter-row" aria-label="Active filters">
-              {resultFilter.map((filter) => {
+              {yearFilter && (
+                <button
+                  type="button"
+                  className="filter-chip year-chip"
+                  onClick={() => setYearFilter(null)}
+                  aria-label={`Remove year ${yearFilter.label} filter`}
+                >
+                  Year: {yearFilter.label}
+                  <span aria-hidden="true">×</span>
+                </button>
+              )}
+              {resultFilter.filter((filter) => filter !== "all").map((filter) => {
                 const labelByFilter: Record<ResultsFilter, string> = {
                   all: "All references",
                   retracted: "Retracted",

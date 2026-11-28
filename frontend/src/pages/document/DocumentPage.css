@@ -438,3 +438,171 @@
   outline: 3px solid #e4f0e8;
   border-color: #5a9878;
 }
+
+/* References by publication year */
+.year-chart {
+  margin: -18px 0 40px;
+  padding: 20px 22px 16px;
+  background: #fff;
+  border: 1px solid #e6ebe5;
+  border-radius: 12px;
+}
+.year-chart-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.year-chart-head .eyebrow {
+  margin-bottom: 6px;
+}
+.year-chart-head h2 {
+  margin: 0;
+  font:
+    700 18px Manrope,
+    sans-serif;
+}
+.year-chart-summary {
+  display: grid;
+  justify-items: end;
+  gap: 3px;
+  min-height: 38px;
+  text-align: right;
+}
+.year-chart-summary strong {
+  color: #205b43;
+  font-size: 14px;
+}
+.year-chart-summary span {
+  color: #78857c;
+  font-size: 12px;
+}
+.year-chart-plot {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  height: 190px;
+  margin-top: 16px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid #dfe7e1;
+  overflow-x: auto;
+}
+.year-bar {
+  flex: 1 1 0;
+  min-width: 34px;
+  max-width: 72px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: opacity 0.15s;
+}
+.year-bar.dimmed {
+  opacity: 0.45;
+}
+.year-bar:focus-visible {
+  outline: 3px solid #89b89e;
+  outline-offset: 2px;
+}
+.year-bar-total {
+  color: #5d6d64;
+  font-size: 11px;
+  font-weight: 700;
+}
+.year-bar-stack {
+  width: 70%;
+  min-height: 4px;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  border-radius: 4px 4px 0 0;
+  overflow: hidden;
+  transition: box-shadow 0.15s;
+}
+.year-bar.active .year-bar-stack {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #3d8a62;
+}
+.year-bar-segment {
+  display: block;
+  flex-basis: 0;
+  min-height: 3px;
+}
+.year-bar-label {
+  height: 16px;
+  color: #78857c;
+  font-size: 10px;
+  white-space: nowrap;
+}
+.year-bar.active .year-bar-label {
+  color: #205b43;
+  font-weight: 700;
+}
+.year-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  color: #5d6d64;
+  font-size: 12px;
+}
+.year-chart-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.year-chart-legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.year-chart-legend b {
+  color: #263a2f;
+}
+@media (max-width: 760px) {
+  .year-chart-summary {
+    justify-items: start;
+    text-align: left;
+  }
+}
+
+.result-filename {
+  margin: -4px 0 10px;
+  color: #8a958e;
+  font-size: 12px;
+}
+
+/* Clicking a year filters the reference list */
+.year-bar.selected .year-bar-stack {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #205b43;
+}
+.year-bar.selected .year-bar-total,
+.year-bar.selected .year-bar-label {
+  color: #205b43;
+  font-weight: 800;
+}
+.year-bar.selected .year-bar-label {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #205b43;
+  color: #fff;
+}
+.year-chart-hint {
+  margin: 10px 0 0;
+  color: #8a958e;
+  font-size: 11px;
+}
+.filter-chip.year-chip {
+  background: #205b43;
+  border-color: #205b43;
+  color: #fff;
+}

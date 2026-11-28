@@ -69,6 +69,8 @@ class UploadedDocument(db.Model):
 
     filename = db.Column(db.String(255), nullable=False)
     document_title = db.Column(db.String(500), nullable=True)
+    # Title the user typed in; overrides the detected title when set.
+    custom_title = db.Column(db.String(300), nullable=True)
     upload_date = db.Column(db.DateTime, default=utc_now, nullable=False)
     last_checked_at = db.Column(db.DateTime, default=utc_now, nullable=True)
     processing_status = db.Column(db.String(50), default="pending", nullable=False)

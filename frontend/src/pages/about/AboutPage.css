@@ -94,3 +94,403 @@
   font-size: 13px;
   overflow-wrap: anywhere;
 }
+
+/* How it works: 3 × 2 grid */
+.how-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+.how-card {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 16px;
+  border: 1px solid #e8eee9;
+  border-radius: 11px;
+  background: #f9fbf9;
+  transition:
+    border-color 0.15s,
+    transform 0.15s;
+}
+.how-card:hover {
+  border-color: #cfe0d4;
+  transform: translateY(-2px);
+}
+.how-icon {
+  height: 36px;
+  width: 36px;
+  border-radius: 10px;
+  background: #e7f0e9;
+  color: #2e704d;
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+  margin-bottom: 4px;
+}
+.how-card strong {
+  color: #22382d;
+  font-size: 13px;
+}
+.about-section .how-card p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+/* Workflow overview strip */
+.about-workflow .eyebrow,
+.about-statuses .eyebrow {
+  margin-bottom: 6px;
+}
+.pipeline {
+  list-style: none;
+  margin: 20px 0 26px;
+  padding: 16px 12px;
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #f4f8f5, #eef5f0);
+  border: 1px solid #e3ece5;
+  position: relative;
+}
+.pipeline li {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  position: relative;
+  animation: pipeline-in 0.4s ease both;
+}
+.pipeline li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 17px;
+  left: calc(50% + 21px);
+  right: calc(-50% + 21px);
+  height: 2px;
+  background: repeating-linear-gradient(90deg, #9fc3ad 0 5px, transparent 5px 9px);
+}
+.pipeline-icon {
+  height: 36px;
+  width: 36px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid #9fc3ad;
+  color: #205b43;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  font-weight: 700;
+  position: relative;
+  z-index: 1;
+}
+.pipeline li:first-child .pipeline-icon,
+.pipeline li:nth-last-child(2) .pipeline-icon {
+  background: #205b43;
+  border-color: #205b43;
+  color: #fff;
+}
+.pipeline-label {
+  font-size: 10px;
+  font-weight: 700;
+  color: #4f6458;
+  text-align: center;
+  line-height: 1.25;
+}
+@keyframes pipeline-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* Workflow detailed steps */
+.workflow-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0;
+}
+.workflow-steps > li {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  gap: 14px;
+  position: relative;
+  padding-bottom: 14px;
+}
+.workflow-steps > li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 16px;
+  top: 34px;
+  bottom: 0;
+  width: 2px;
+  background: #e1ebe4;
+}
+.workflow-number {
+  height: 34px;
+  width: 34px;
+  border-radius: 50%;
+  background: #205b43;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font:
+    800 13px Manrope,
+    sans-serif;
+  position: relative;
+  z-index: 1;
+}
+.workflow-card {
+  padding: 13px 16px 14px;
+  border: 1px solid #e8eee9;
+  border-radius: 11px;
+  background: #fbfcfb;
+}
+.workflow-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.workflow-card h3 {
+  margin: 0;
+  color: #22382d;
+  font:
+    700 14px Manrope,
+    sans-serif;
+}
+.workflow-tool {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #e8f1eb;
+  color: #2e704d;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+.about-section .workflow-card p {
+  margin: 6px 0 0;
+}
+.about-section .workflow-card ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+.about-section .workflow-card li {
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.about-section .about-note {
+  margin-top: 14px;
+  font-size: 12px;
+  color: #849088;
+}
+
+@media (max-width: 760px) {
+  .how-grid {
+    grid-template-columns: 1fr;
+  }
+  .pipeline {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    row-gap: 16px;
+  }
+  .pipeline li:nth-child(4)::after {
+    display: none;
+  }
+}
+@media (min-width: 761px) and (max-width: 900px) {
+  .how-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pipeline li {
+    animation: none;
+  }
+}
+
+/* Icon in front of each workflow step title */
+.workflow-card h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+.workflow-icon {
+  height: 26px;
+  width: 26px;
+  min-width: 26px;
+  border-radius: 8px;
+  background: #e7f0e9;
+  color: #2e704d;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* Data source: collapsible "?" note */
+.about-source strong {
+  color: #2c4538;
+}
+.about-more {
+  margin-top: 12px;
+}
+.about-more summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+  color: #205b43;
+  font-size: 13px;
+  font-weight: 600;
+}
+.about-more summary::-webkit-details-marker {
+  display: none;
+}
+.about-more-icon {
+  height: 20px;
+  width: 20px;
+  border-radius: 50%;
+  border: 1.5px solid #9fc3ad;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 800;
+  transition: background 0.15s, color 0.15s;
+}
+.about-more[open] .about-more-icon,
+.about-more summary:hover .about-more-icon {
+  background: #205b43;
+  border-color: #205b43;
+  color: #fff;
+}
+.about-section .about-more p {
+  margin: 8px 0 0 28px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: #f4f8f5;
+  font-size: 12px;
+}
+
+/* What the report shows: horizontal status tiles with hover details */
+.status-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+.status-tile {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 9px;
+  padding: 16px 10px 14px;
+  border: 2px solid #e8eee9;
+  border-radius: 12px;
+  background: #fbfcfb;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s,
+    transform 0.15s;
+}
+.status-tile:hover,
+.status-tile:focus-visible,
+.status-tile.active {
+  border-color: #3d8a62;
+  box-shadow: 0 0 0 4px #e3f0e7;
+  transform: translateY(-2px);
+  outline: none;
+}
+.status-tile-icon {
+  height: 42px;
+  width: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  font-weight: 800;
+}
+.status-tile.warning .status-tile-icon {
+  background: #fff0e8;
+  color: #a34a32;
+}
+.status-tile.unknown .status-tile-icon {
+  background: #eff1ef;
+  color: #657168;
+}
+.status-tile.missing .status-tile-icon {
+  background: #fff7df;
+  color: #8a6824;
+}
+.status-tile.clear .status-tile-icon {
+  background: #eaf5ed;
+  color: #32704d;
+}
+.status-tile-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #2c4538;
+  text-align: center;
+  line-height: 1.35;
+}
+.status-detail {
+  display: grid;
+  justify-items: start;
+  gap: 7px;
+  min-height: 108px;
+  margin-top: 12px;
+  padding: 14px 16px;
+  border-radius: 11px;
+  border: 1px solid #e8eee9;
+  border-left: 4px solid #d4ddd7;
+  background: #f9fbf9;
+  animation: status-detail-in 0.18s ease;
+}
+.status-detail.warning {
+  border-left-color: #d9775f;
+}
+.status-detail.unknown {
+  border-left-color: #b8c2bc;
+}
+.status-detail.missing {
+  border-left-color: #dcb04e;
+}
+.status-detail.clear {
+  border-left-color: #4f9a70;
+}
+.about-section .status-detail p {
+  margin: 0;
+  font-size: 13px;
+}
+.status-detail small {
+  color: #33493d;
+  font-size: 12px;
+  font-weight: 600;
+}
+.about-section .status-detail .status-detail-hint {
+  align-self: center;
+  color: #95a19a;
+  font-style: italic;
+}
+@keyframes status-detail-in {
+  from {
+    opacity: 0.4;
+  }
+}
+@media (max-width: 760px) {
+  .status-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -146,6 +146,24 @@ def _check_metadata_match(
     return True, None
 
 
+def metadata_year(metadata: dict | None) -> int | None:
+    """Return the publication year from DOI (CSL-JSON) metadata, if present."""
+    if not isinstance(metadata, dict):
+        return None
+    for field in ("issued", "published-print", "published-online", "published", "created"):
+        value = metadata.get(field)
+        if not isinstance(value, dict):
+            continue
+        parts = value.get("date-parts")
+        if isinstance(parts, list) and parts and isinstance(parts[0], list) and parts[0]:
+            year = parts[0][0]
+            if isinstance(year, int) and 1500 <= year <= 2100:
+                return year
+            if isinstance(year, str) and year.isdigit() and 1500 <= int(year) <= 2100:
+                return int(year)
+    return None
+
+
 def verify_doi_identity(
     doi: str | None,
     citation_title: str | None,
@@ -194,6 +212,15 @@ def verify_references_doi_identity(references: list[dict]) -> list[dict]:
         )
         item["doi_identity_verified"] = is_verified
         item["verification_note"] = note
+
+        # GROBID sometimes reads an article number such as "a1924" as the
+        # year. When the DOI is confirmed, its official year is more reliable.
+        if is_verified:
+            official_year = metadata_year(metadata_by_doi.get(doi))
+            if official_year and official_year != item.get("year"):
+                if item.get("year"):
+                    item["extracted_year"] = item.get("year")
+                item["year"] = official_year
         verified_references.append(item)
 
     return verified_references

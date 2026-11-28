@@ -36,6 +36,8 @@ from app.services.analysis_jobs import (
 )
 from app.services.pdf_validation import PdfValidationError, validate_pdf
 from app.services.pdf_title import extract_document_title
+from app.services.document_titles import MAX_TITLE_LENGTH, display_title
+from app.services.usage_stats import build_usage_timeline
 from app.services.retractions import (
     RetractionDataError,
     RetractionService,
@@ -290,9 +292,28 @@ def register_document_routes(app):
             .count()
         )
 
+        job_times = [
+            finished_at or created_at
+            for finished_at, created_at in (
+                db.session.query(AnalysisJob.finished_at, AnalysisJob.created_at)
+                .filter(AnalysisJob.status == "completed")
+                .all()
+            )
+        ]
+        document_times = [
+            upload_date
+            for (upload_date,) in (
+                db.session.query(UploadedDocument.upload_date)
+                .filter_by(processing_status="completed")
+                .filter(~UploadedDocument.id.in_(job_document_ids))
+                .all()
+            )
+        ]
+
         return jsonify({
             "status": "success",
             "papers_analyzed": completed_jobs.count() + completed_documents_without_jobs,
+            "timeline": build_usage_timeline(job_times + document_times),
         }), 200
 
     if app.config.get("APP_ENV") != "production":
@@ -676,6 +697,8 @@ def register_document_routes(app):
                 "id": document.id,
                 "filename": document.filename,
                 "document_title": document.document_title,
+                "title": display_title(document),
+                "custom_title": document.custom_title,
                 "upload_date": _utc_isoformat(document.upload_date),
                 "last_checked_at": _utc_isoformat(document.last_checked_at),
                 "processing_status": document.processing_status,
@@ -844,6 +867,46 @@ def register_document_routes(app):
 
     @app.route(
         "/api/documents/<int:document_id>",
+        methods=["PATCH"],
+    )
+    @login_required
+    def rename_document(document_id):
+        """Set or clear the title the user chose for a document."""
+        document = UploadedDocument.query.filter_by(
+            id=document_id,
+            user_id=current_user_id(),
+        ).first()
+        if document is None:
+            return error_response("DOCUMENT_NOT_FOUND", "Document not found.", 404)
+
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict) or not isinstance(data.get("title"), (str, type(None))):
+            return error_response(
+                "INVALID_REQUEST",
+                "Send the new title as {\"title\": \"...\"}.",
+                400,
+            )
+
+        title = " ".join((data.get("title") or "").split())
+        if len(title) > MAX_TITLE_LENGTH:
+            return error_response(
+                "TITLE_TOO_LONG",
+                f"The title can be at most {MAX_TITLE_LENGTH} characters long.",
+                400,
+            )
+
+        # An empty title brings back the automatic one.
+        document.custom_title = title or None
+        db.session.commit()
+        return jsonify({
+            "status": "success",
+            "id": document.id,
+            "title": display_title(document),
+            "custom_title": document.custom_title,
+        }), 200
+
+    @app.route(
+        "/api/documents/<int:document_id>",
         methods=["DELETE"],
     )
     @login_required
@@ -926,6 +989,8 @@ def register_document_routes(app):
                 "id": document.id,
                 "filename": document.filename,
                 "document_title": document.document_title,
+                "title": display_title(document),
+                "custom_title": document.custom_title,
                 "upload_date": _utc_isoformat(document.upload_date),
                 "last_checked_at": _utc_isoformat(document.last_checked_at),
                 "processing_status": document.processing_status,

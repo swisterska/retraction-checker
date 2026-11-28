@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { request } from "../../shared/api";
 import { mergeDocuments } from "../../shared/helpers";
 import type { Document, User } from "../../shared/types";
@@ -32,6 +32,10 @@ export function DashboardPage({
   const [watchList, setWatchList] = useState<number[]>([]);
   const [refreshingId, setRefreshingId] = useState<number | null>(null);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [titleDraft, setTitleDraft] = useState("");
+  const [savingTitle, setSavingTitle] = useState(false);
+  const navigate = useNavigate();
   const [accountAction, setAccountAction] = useState<
     "email" | "password" | "clear" | "delete" | null
   >(null);
@@ -55,7 +59,7 @@ export function DashboardPage({
   >([]);
 
   const visibleDocuments = documents.filter((doc) =>
-    `${doc.filename} ${doc.document_title || ""}`
+    `${doc.title || ""} ${doc.filename} ${doc.document_title || ""}`
       .toLowerCase()
       .includes(documentQuery.trim().toLowerCase()),
   );
@@ -138,6 +142,47 @@ export function DashboardPage({
       setUploadError(cause instanceof Error ? cause.message : "Upload failed.");
     } finally {
       setUploading(false);
+    }
+  }
+
+  function startEditing(document: Document) {
+    setEditingId(document.id);
+    setTitleDraft(document.title || "");
+  }
+
+  async function saveTitle(document: Document, value: string) {
+    const title = value.trim();
+    setEditingId(null);
+    if (title === (document.title || "").trim()) return;
+    setUploadError("");
+    setSavingTitle(true);
+    try {
+      const csrf = await request<{ csrf_token: string }>("/csrf");
+      const result = await request<{ title: string; custom_title: string | null }>(
+        `/documents/${document.id}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRF-Token": csrf.csrf_token,
+          },
+          body: JSON.stringify({ title }),
+        },
+      );
+      setDocuments((current) =>
+        current.map((item) =>
+          item.id === document.id
+            ? { ...item, title: result.title, custom_title: result.custom_title }
+            : item,
+        ),
+      );
+      setMessage(title ? "Title updated." : "Title reset to the automatic one.");
+    } catch (cause) {
+      setUploadError(
+        cause instanceof Error ? cause.message : "Could not rename this document.",
+      );
+    } finally {
+      setSavingTitle(false);
     }
   }
 
@@ -672,7 +717,7 @@ export function DashboardPage({
                       to={`/documents/${doc.id}`}
                       className="watchlist-item"
                     >
-                      {doc.filename}
+                      {doc.title || doc.filename}
                     </Link>
                   ))}
               </div>
@@ -688,8 +733,8 @@ export function DashboardPage({
                   className="document-search"
                   value={documentQuery}
                   onChange={(event) => setDocumentQuery(event.target.value)}
-                  placeholder="Search by file name or paper title"
-                  aria-label="Search by file name or paper title"
+                  placeholder="Search by title or file name"
+                  aria-label="Search by title or file name"
                 />
                 <button
                   type="button"
@@ -767,21 +812,98 @@ export function DashboardPage({
                           />
                         </label>
                       )}
-                      <Link
+                      <div
                         className="document-row-open"
-                        to={`/documents/${doc.id}`}
+                        onClick={(event) => {
+                          const target = event.target as HTMLElement;
+                          if (
+                            editingId === doc.id ||
+                            target.closest("button, a, input, form")
+                          )
+                            return;
+                          navigate(`/documents/${doc.id}`);
+                        }}
                       >
-                        <span className="pdf-icon">PDF</span>
+                        <span className="pdf-icon" aria-hidden="true">PDF</span>
                         <span className="document-name">
-                          <strong>{doc.filename}</strong>
-                          {doc.document_title && (
-                            <small className="document-title">
-                              {doc.document_title}
-                            </small>
+                          {editingId === doc.id ? (
+                            <form
+                              className="title-edit"
+                              onSubmit={(event) => {
+                                event.preventDefault();
+                                void saveTitle(doc, titleDraft);
+                              }}
+                            >
+                              <input
+                                autoFocus
+                                value={titleDraft}
+                                maxLength={300}
+                                aria-label={`New title for ${doc.filename}`}
+                                placeholder="Leave empty to use the automatic title"
+                                onChange={(event) => setTitleDraft(event.target.value)}
+                                onKeyDown={(event) => {
+                                  if (event.key === "Escape") setEditingId(null);
+                                }}
+                              />
+                              <button type="submit" className="title-save">
+                                Save
+                              </button>
+                              <button
+                                type="button"
+                                className="title-cancel"
+                                onClick={() => setEditingId(null)}
+                              >
+                                Cancel
+                              </button>
+                            </form>
+                          ) : (
+                            <span className="document-title-line">
+                              <Link
+                                className="document-title-link"
+                                to={`/documents/${doc.id}`}
+                                title={doc.title}
+                              >
+                                {doc.title || doc.filename}
+                              </Link>
+                              <span className="file-name-tip">
+                                <button
+                                  type="button"
+                                  className="title-tool"
+                                  aria-label={`File name: ${doc.filename}`}
+                                  aria-describedby={`file-name-${doc.id}`}
+                                >
+                                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                    <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+                                    <path d="M14 3v5h5" />
+                                  </svg>
+                                </button>
+                                <span
+                                  className="file-name-label"
+                                  role="tooltip"
+                                  id={`file-name-${doc.id}`}
+                                >
+                                  {doc.filename}
+                                </span>
+                              </span>
+                              <button
+                                type="button"
+                                className="title-tool"
+                                aria-label={`Rename ${doc.title || doc.filename}`}
+                                title="Rename"
+                                disabled={savingTitle}
+                                onClick={() => startEditing(doc)}
+                              >
+                                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                  <path d="M12 20h9" />
+                                  <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+                                </svg>
+                              </button>
+                            </span>
                           )}
                           <small>
                             {new Date(doc.upload_date).toLocaleDateString()} ·{" "}
                             {doc.total_references} references
+                            {doc.custom_title && " · renamed"}
                           </small>
                         </span>
                         <span
@@ -795,8 +917,8 @@ export function DashboardPage({
                             ? `${doc.retracted_references} retracted`
                             : "No retractions"}
                         </span>
-                        <span className="row-arrow">→</span>
-                      </Link>
+                        <span className="row-arrow" aria-hidden="true">→</span>
+                      </div>
                       <div className="document-actions">
                         <button
                           className="watch-button"

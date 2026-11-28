@@ -566,3 +566,136 @@
     animation: none;
   }
 }
+
+/* Document titles: automatic, editable, file name on hover */
+div.document-row-open {
+  cursor: pointer;
+}
+.document-title-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.document-title-link {
+  min-width: 0;
+  color: #1d2f26;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.document-title-link:hover {
+  color: #205b43;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.title-tool {
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #7d8a83;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s,
+    border-color 0.15s;
+}
+.title-tool:hover,
+.title-tool:focus-visible {
+  background: #edf4ef;
+  border-color: #dfe9e2;
+  color: #205b43;
+  outline: none;
+}
+.title-tool:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+.file-name-tip {
+  position: relative;
+  display: inline-flex;
+}
+.file-name-label {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 7px);
+  z-index: 10;
+  max-width: 340px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: #173d2d;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, 3px);
+  transition:
+    opacity 0.12s,
+    transform 0.12s,
+    visibility 0.12s;
+}
+.file-name-label::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  margin-left: -5px;
+  border: 5px solid transparent;
+  border-top-color: #173d2d;
+}
+.file-name-tip:hover .file-name-label,
+.file-name-tip:focus-within .file-name-label {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+.title-edit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.title-edit input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid #5a9878;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1d2f26;
+  outline: 3px solid #e4f0e8;
+}
+.title-save,
+.title-cancel {
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.title-save {
+  border: 0;
+  background: #205b43;
+  color: #fff;
+}
+.title-cancel {
+  border: 1px solid #dfe7e0;
+  background: #fff;
+  color: #4b5d53;
+}

@@ -4,6 +4,9 @@ export type Document = {
   id: number;
   filename: string;
   document_title: string | null;
+  /** Title shown to the user: custom, detected from the PDF, or from the file name. */
+  title: string;
+  custom_title: string | null;
   upload_date: string;
   last_checked_at: string | null;
   processing_status: string;
@@ -16,6 +19,8 @@ export type AnalysisReport = {
     id: number | string;
     filename: string;
     document_title?: string | null;
+    title?: string;
+    custom_title?: string | null;
     upload_date: string;
     last_checked_at?: string | null;
     processing_status: string;

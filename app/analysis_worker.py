@@ -16,7 +16,7 @@ from app.run_grobid_pipeline import process_pdf
 from app.services.grobid import GrobidServiceError
 from app.services.analysis_jobs import guest_access_token, utcnow
 from app.services.database_service import save_analysis_results
-from app.services.pdf_title import extract_document_title
+from app.services.document_titles import detect_document_title
 from app.services.retraction_monitor import (
     ALERT_PREFIX,
     check_saved_references,
@@ -135,7 +135,7 @@ def process_next_job(app):
             return False
         path = Path(job.pdf_path)
         try:
-            document_title = extract_document_title(str(path))
+            document_title = detect_document_title(str(path), job.filename)
             references = process_pdf(str(path))
             # The user may cancel while GROBID is processing. Re-read the row
             # before persisting results so cancellation cannot become success.
