@@ -21,6 +21,68 @@ UPDATE_INTERVAL_HOURS = 24
 REQUEST_TIMEOUT = 30
 
 
+# Retraction Watch lists several kinds of notices, not only retractions.
+NOTICE_RETRACTION = "retraction"
+NOTICE_EXPRESSION_OF_CONCERN = "expression_of_concern"
+NOTICE_CORRECTION = "correction"
+NOTICE_REINSTATED = "reinstated"
+
+_NATURE_TO_NOTICE = {
+    "retraction": NOTICE_RETRACTION,
+    "expression of concern": NOTICE_EXPRESSION_OF_CONCERN,
+    "correction": NOTICE_CORRECTION,
+    "reinstatement": NOTICE_REINSTATED,
+}
+
+NOTICE_NOTES = {
+    NOTICE_EXPRESSION_OF_CONCERN: (
+        "Retraction Watch lists an expression of concern for this paper. "
+        "It is not retracted, but its reliability has been questioned. "
+        "Read the notice before relying on it."
+    ),
+    NOTICE_CORRECTION: (
+        "A correction was published for this paper. It is not retracted."
+    ),
+    NOTICE_REINSTATED: (
+        "This paper was retracted and later reinstated. "
+        "It is not currently retracted."
+    ),
+}
+
+
+def _current_notices(df: pd.DataFrame) -> dict[str, str]:
+    """Return the current notice for every DOI, using all its Retraction Watch rows.
+
+    A retraction wins over corrections and expressions of concern, unless a
+    reinstatement was issued on or after the last retraction.
+    """
+    def last_date(kind):
+        return df[df["notice"] == kind].groupby("doi")["notice_date"].max()
+
+    present = df.groupby(["doi", "notice"]).size().unstack(fill_value=0) > 0
+    for kind in _NATURE_TO_NOTICE.values():
+        if kind not in present.columns:
+            present[kind] = False
+
+    reinstated_after = pd.concat(
+        [last_date(NOTICE_RETRACTION).rename("retracted"),
+         last_date(NOTICE_REINSTATED).rename("reinstated")],
+        axis=1,
+    ).reindex(present.index)
+    reinstated_after = reinstated_after["reinstated"].notna() & (
+        reinstated_after["retracted"].isna()
+        | (reinstated_after["reinstated"] >= reinstated_after["retracted"])
+    )
+
+    current = pd.Series(None, index=present.index, dtype=object)
+    current[present[NOTICE_REINSTATED]] = NOTICE_REINSTATED
+    current[present[NOTICE_CORRECTION]] = NOTICE_CORRECTION
+    current[present[NOTICE_EXPRESSION_OF_CONCERN]] = NOTICE_EXPRESSION_OF_CONCERN
+    current[present[NOTICE_RETRACTION] & ~reinstated_after] = NOTICE_RETRACTION
+    current[present[NOTICE_RETRACTION] & reinstated_after] = NOTICE_REINSTATED
+    return current.dropna().to_dict()
+
+
 class RetractionDataError(RuntimeError):
     """Raised when no usable Retraction Watch dataset is available."""
 
@@ -213,7 +275,10 @@ class RetractionService:
             )
 
         self.df["doi"] = self.df[doi_column].map(normalize_doi)
-        self.df = self.df[self.df["doi"].notna()].copy()
+        # Retraction Watch writes "unavailable" when a paper has no DOI.
+        self.df = self.df[
+            self.df["doi"].notna() & self.df["doi"].str.startswith("10.")
+        ].copy()
 
         if self.df.empty:
             logger.error(
@@ -226,10 +291,31 @@ class RetractionService:
         if "Reason" not in self.df.columns:
             self.df["Reason"] = None
 
-        self.doi_set = set(self.df["doi"])
+        # Older or test files without RetractionNature are treated as retractions.
+        if "RetractionNature" in self.df.columns:
+            self.df["notice"] = (
+                self.df["RetractionNature"].astype(str).str.strip().str.lower()
+                .map(_NATURE_TO_NOTICE)
+            )
+        else:
+            self.df["notice"] = NOTICE_RETRACTION
+        if "RetractionDate" in self.df.columns:
+            self.df["notice_date"] = pd.to_datetime(
+                self.df["RetractionDate"], errors="coerce", format="%m/%d/%Y %H:%M"
+            )
+        else:
+            self.df["notice_date"] = pd.NaT
+        self.df = self.df[self.df["notice"].notna()].copy()
 
+        self.notice_by_doi = _current_notices(self.df)
+        self.doi_set = {
+            doi for doi, notice in self.notice_by_doi.items()
+            if notice == NOTICE_RETRACTION
+        }
+
+        retractions = self.df[self.df["notice"] == NOTICE_RETRACTION]
         self.reason_by_doi = (
-            self.df.drop_duplicates(subset=["doi"], keep="first")
+            retractions.drop_duplicates(subset=["doi"], keep="first")
             .set_index("doi")["Reason"]
             .to_dict()
         )
@@ -250,6 +336,15 @@ class RetractionService:
     def is_retracted(self, doi: str | None) -> bool:
         doi_norm = self.normalize_doi(doi)
         return doi_norm in self.doi_set if doi_norm else False
+
+    def get_notice(self, doi: str | None) -> str | None:
+        """Current Retraction Watch notice for a DOI (None if it is not listed)."""
+        doi_norm = self.normalize_doi(doi)
+        return self.notice_by_doi.get(doi_norm) if doi_norm else None
+
+    def get_notice_note(self, doi: str | None) -> str | None:
+        """User-facing note for notices that are not retractions."""
+        return NOTICE_NOTES.get(self.get_notice(doi))
 
     def get_retraction_reason(self, doi: str | None) -> str | None:
         doi_norm = self.normalize_doi(doi)
@@ -296,9 +391,12 @@ class RetractionService:
                             "verification_note",
                             "The DOI could not be confirmed against the citation title.",
                         )
+                elif self.get_notice(doi) == NOTICE_EXPRESSION_OF_CONCERN:
+                    new_ref["verification_status"] = "not_verified"
+                    new_ref["verification_note"] = self.get_notice_note(doi)
                 elif self.can_verify_absence:
                     new_ref["verification_status"] = "verified"
-                    new_ref["verification_note"] = None
+                    new_ref["verification_note"] = self.get_notice_note(doi)
                 else:
                     new_ref["verification_status"] = "not_verified"
                     new_ref["verification_note"] = (

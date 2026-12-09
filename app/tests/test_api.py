@@ -1872,3 +1872,24 @@ def test_register_rate_limit_returns_429(client):
 
     assert responses[:5] == [201, 201, 201, 201, 201]
     assert responses[5] == 429
+
+
+def test_refresh_changes_only_references_with_a_confirmed_doi():
+    from types import SimpleNamespace
+    from app.route_modules.documents import doi_identity_was_confirmed
+    from app.services.retractions import NOTICE_EXPRESSION_OF_CONCERN, NOTICE_NOTES
+
+    def detection(status, note=None):
+        return SimpleNamespace(verification_status=status, verification_note=note)
+
+    assert doi_identity_was_confirmed(detection("verified"))
+    assert doi_identity_was_confirmed(detection("retracted"))
+    assert doi_identity_was_confirmed(
+        detection("not_verified", NOTICE_NOTES[NOTICE_EXPRESSION_OF_CONCERN])
+    )
+    assert not doi_identity_was_confirmed(
+        detection("not_verified", "The title linked to this DOI does not match the citation title.")
+    )
+    assert not doi_identity_was_confirmed(
+        detection("not_verified", "Publication metadata for this DOI could not be retrieved.")
+    )

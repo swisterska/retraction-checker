@@ -74,7 +74,7 @@ const STATUSES = [
     icon: "⚑",
     tone: "warning",
     badge: "warning",
-    text: "The DOI was confirmed to match the citation and the paper is listed as retracted in Retraction Watch.",
+    text: "The DOI was confirmed to match the citation and the paper is currently listed as retracted in Retraction Watch. Corrections and expressions of concern are not counted as retractions.",
     action: "Open the retraction notice and decide whether to keep, replace or comment on this citation.",
   },
   {
@@ -98,8 +98,16 @@ const STATUSES = [
     icon: "✓",
     tone: "clear",
     badge: "clear",
-    text: "The DOI matches the citation and the paper is not in the current Retraction Watch data.",
+    text: "The DOI matches the citation and no retraction notice was found in the current Retraction Watch data. A correction or a later reinstatement is mentioned in the reference details.",
     action: "Nothing to do.",
+  },
+  {
+    label: "Expression of concern",
+    icon: "!",
+    tone: "missing",
+    badge: "missing",
+    text: "The paper is not retracted, but Retraction Watch lists an expression of concern: the journal has questioned its reliability.",
+    action: "Read the notice and decide whether the citation can stay.",
   },
 ];
 
@@ -244,7 +252,7 @@ export function AboutPage() {
           <p className="eyebrow">READING THE REPORT</p>
           <h2>What the report shows</h2>
           <p>
-            Each reference gets one of four statuses. Hover over a status to
+            Each reference gets one of five statuses. Hover over a status to
             see what it means and what to do.
           </p>
           <div className="status-row" role="list">

@@ -1,6 +1,9 @@
+import { hasExpressionOfConcern } from "./shared/helpers";
+
 export type ResultsFilter =
   | "all"
   | "retracted"
+  | "concern"
   | "verified"
   | "missing_doi"
   | "not_verified"
@@ -12,6 +15,7 @@ type FilterableFinding = {
   doi: string | null;
   is_retracted: boolean | null;
   verification_status: string;
+  verification_note?: string | null;
   title?: string | null;
   authors?: string | null;
   year?: number | null;
@@ -35,7 +39,11 @@ export function filterFindings<T extends FilterableFinding>(
   const matches = new Set(selectedFilters);
 
   return findings.filter((item) => {
+    const concern = hasExpressionOfConcern(item);
     if (matches.has("retracted") && item.is_retracted === true) {
+      return true;
+    }
+    if (matches.has("concern") && concern) {
       return true;
     }
     if (matches.has("verified") && item.verification_status === "verified") {
@@ -49,13 +57,15 @@ export function filterFindings<T extends FilterableFinding>(
     }
     if (
       matches.has("not_verified") &&
-      item.verification_status === "not_verified"
+      item.verification_status === "not_verified" &&
+      !concern
     ) {
       return true;
     }
     if (
       matches.has("unchecked") &&
       item.is_retracted !== true &&
+      !concern &&
       (item.verification_status === "missing_doi" ||
         item.verification_status === "not_verified")
     ) {

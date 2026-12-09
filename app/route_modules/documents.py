@@ -39,6 +39,8 @@ from app.services.pdf_title import extract_document_title
 from app.services.document_titles import MAX_TITLE_LENGTH, display_title
 from app.services.usage_stats import build_usage_timeline
 from app.services.retractions import (
+    NOTICE_EXPRESSION_OF_CONCERN,
+    NOTICE_NOTES,
     RetractionDataError,
     RetractionService,
     ensure_retractions_dataset,
@@ -50,6 +52,22 @@ from app.route_modules.helpers import (
 
 
 TEMPORARY_PDF_PATTERN = re.compile(r"^[0-9a-f]{32}\.pdf$")
+
+
+def doi_identity_was_confirmed(detection) -> bool:
+    """True when the analysis confirmed that the DOI belongs to the cited work.
+
+    Only these references may be marked as verified or retracted when a
+    document is refreshed. A DOI that could not be confirmed (for example,
+    because its title did not match the citation) stays "not confirmed".
+    """
+    if detection.verification_status in ("verified", "retracted"):
+        return True
+    return (
+        detection.verification_status == "not_verified"
+        and detection.verification_note
+        == NOTICE_NOTES[NOTICE_EXPRESSION_OF_CONCERN]
+    )
 
 
 def _utc_isoformat(value):
@@ -817,6 +835,11 @@ def register_document_routes(app):
                     refreshed += 1
                     continue
 
+                # The refresh only re-reads Retraction Watch. It must not turn a
+                # reference whose DOI was never confirmed into "verified".
+                if not doi_identity_was_confirmed(detection):
+                    continue
+
                 if service.is_retracted(doi):
                     publication = RetractedPublication.query.filter_by(doi=doi).first()
                     if publication is None:
@@ -838,8 +861,12 @@ def register_document_routes(app):
                     continue
 
                 detection.is_retracted = False
-                detection.verification_status = "verified"
-                detection.verification_note = None
+                detection.verification_status = (
+                    "not_verified"
+                    if service.get_notice(doi) == NOTICE_EXPRESSION_OF_CONCERN
+                    else "verified"
+                )
+                detection.verification_note = service.get_notice_note(doi)
                 detection.retracted_publication_id = None
                 refreshed += 1
 

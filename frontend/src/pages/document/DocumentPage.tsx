@@ -10,6 +10,7 @@ import {
   verificationClass,
   verificationInfo,
   verificationLabel,
+  hasExpressionOfConcern,
 } from "../../shared/helpers";
 import type { AnalysisReport, Finding } from "../../shared/types";
 import { filterFindings, searchFindings, sortFindings } from "../../resultsFilter";
@@ -203,6 +204,7 @@ export function DocumentPage({ guest = false }: { guest?: boolean }) {
   const filterOptions: Array<{ value: ResultsFilter; label: string }> = [
     { value: "all", label: "All references" },
     { value: "retracted", label: "Retracted" },
+    { value: "concern", label: "Expression of concern" },
     { value: "verified", label: "Verified" },
     { value: "unchecked", label: "Couldn’t be checked automatically" },
     { value: "missing_doi", label: "Missing DOI" },
@@ -218,6 +220,7 @@ export function DocumentPage({ guest = false }: { guest?: boolean }) {
   const uncheckedCount = data.results.filter(
     (item) =>
       item.is_retracted !== true &&
+      !hasExpressionOfConcern(item) &&
       (item.verification_status === "missing_doi" ||
         item.verification_status === "not_verified"),
   ).length;
@@ -410,12 +413,19 @@ export function DocumentPage({ guest = false }: { guest?: boolean }) {
             >
               <ul>
                 <li>
-                  <strong>Retracted</strong> — the reference is listed as
+                  <strong>Retracted</strong> — the paper is currently listed as
                   retracted in Retraction Watch.
                 </li>
                 <li>
-                  <strong>Verified</strong> — the reference matches a record in
-                  Retraction Watch and appears safe.
+                  <strong>Verified</strong> — the DOI matches the citation and no
+                  retraction notice was found in Retraction Watch. If the paper
+                  only had a correction, or was retracted and later reinstated,
+                  this is explained in its details.
+                </li>
+                <li>
+                  <strong>Expression of concern</strong> — the paper is not
+                  retracted, but the journal has questioned its reliability.
+                  Read the notice before relying on it.
                 </li>
                 <li>
                   <strong>Missing DOI</strong> — the citation did not include a
@@ -451,6 +461,7 @@ export function DocumentPage({ guest = false }: { guest?: boolean }) {
                 const labelByFilter: Record<ResultsFilter, string> = {
                   all: "All references",
                   retracted: "Retracted",
+                  concern: "Expression of concern",
                   verified: "Verified",
                   unchecked: "Couldn’t be checked automatically",
                   missing_doi: "Missing DOI",
@@ -537,8 +548,8 @@ export function DocumentPage({ guest = false }: { guest?: boolean }) {
                     {item.year && <span className="finding-year">{item.year}</span>}
                   </div>
                   <div className="finding-actions">
-                    <span className={`result-badge ${verificationClass(item.verification_status)}`}>
-                      {verificationLabel(item.verification_status)}
+                    <span className={`result-badge ${verificationClass(item.verification_status, item.verification_note)}`}>
+                      {verificationLabel(item.verification_status, item.verification_note)}
                     </span>
                     {(item.title || item.authors || item.year || item.doi) && (
                       <button

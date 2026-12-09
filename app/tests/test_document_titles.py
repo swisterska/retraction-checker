@@ -125,9 +125,11 @@ def client(monkeypatch):
         user = User.query.filter_by(email=credentials["email"]).one()
         user.email_verified = True
         db.session.commit()
+        # Read the id before the next request detaches the object.
+        user_id = user.id
         login = test_client.post("/api/login", json=credentials, headers={"X-CSRF-Token": csrf})
         test_client.csrf_token = login.json["csrf_token"]
-        test_client.user_id = user.id
+        test_client.user_id = user_id
         yield test_client
 
 

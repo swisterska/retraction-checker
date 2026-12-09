@@ -3,7 +3,9 @@
 from concurrent.futures import ThreadPoolExecutor
 from difflib import SequenceMatcher
 import logging
+import os
 import re
+import time
 import unicodedata
 from urllib.parse import quote
 
@@ -14,11 +16,36 @@ from app.services.doi import normalize_doi
 
 logger = logging.getLogger(__name__)
 DOI_RESOLVER_URL = "https://doi.org/"
-DOI_METADATA_TIMEOUT = (3, 8)
+# (connect, read) time limits in seconds. doi.org redirects to the registration
+# agency (usually Crossref), which can be slow when many requests are sent.
+DOI_METADATA_TIMEOUT = (5, 20)
+DOI_METADATA_RETRY_ATTEMPTS = int(os.getenv("DOI_METADATA_RETRY_ATTEMPTS", "3"))
+DOI_METADATA_RETRY_BACKOFF_SECONDS = float(
+    os.getenv("DOI_METADATA_RETRY_BACKOFF_SECONDS", "1.0")
+)
+# Temporary problems worth another attempt: rate limiting and server errors.
+DOI_METADATA_RETRY_STATUSES = {429, 500, 502, 503, 504}
+_CONTACT_EMAIL = os.getenv("DOI_CONTACT_EMAIL") or os.getenv("NCBI_EMAIL")
+DOI_METADATA_USER_AGENT = "RetractionChecker/1.0" + (
+    f" (mailto:{_CONTACT_EMAIL})" if _CONTACT_EMAIL else ""
+)
 DOI_METADATA_ACCEPT = "application/vnd.citationstyles.csl+json"
-MAX_CONCURRENT_DOI_LOOKUPS = 5
+# Few parallel requests: with more, doi.org/Crossref start refusing requests
+# (HTTP 429) when a document has about 200 references.
+MAX_CONCURRENT_DOI_LOOKUPS = int(os.getenv("MAX_CONCURRENT_DOI_LOOKUPS", "2"))
+# Longest pause accepted from a Retry-After header, in seconds.
+DOI_METADATA_MAX_RETRY_AFTER_SECONDS = 30.0
+# Pause between requests in the second, sequential round for failed DOIs.
+DOI_METADATA_SECOND_PASS_PAUSE_SECONDS = float(
+    os.getenv("DOI_METADATA_SECOND_PASS_PAUSE_SECONDS", "0.5")
+)
 EDITORIAL_TITLE_PREFIX = re.compile(
-    r"^(?:retraction(?: notice)?|retracted|correction|erratum|corrigendum)\s*:\s*",
+    # Publishers mark the title of a retracted or corrected article in different
+    # ways, e.g. "Retracted:", "RETRACTED ARTICLE:" (Taylor & Francis, Springer)
+    # or "Retraction Note:". Longer forms come first so they are removed whole.
+    r"^(?:retracted article|retracted|retraction(?: notice| note)?|"
+    r"withdrawn(?: article)?|expression of concern|correction|erratum|corrigendum)"
+    r"\s*:\s*",
     re.IGNORECASE,
 )
 
@@ -80,28 +107,69 @@ def _first_surname(authors) -> str | None:
     return words[-1]
 
 
+def _retry_pause(response, attempt: int) -> float:
+    """Pause before the next attempt; follows Retry-After when the server sends it."""
+    headers = getattr(response, "headers", None)
+    header = headers.get("Retry-After") if isinstance(headers, dict) else None
+    if isinstance(header, str) and header.strip():
+        try:
+            return min(max(float(header), 0.0), DOI_METADATA_MAX_RETRY_AFTER_SECONDS)
+        except ValueError:
+            pass
+    return DOI_METADATA_RETRY_BACKOFF_SECONDS * attempt
+
+
 def get_doi_metadata(doi: str) -> dict | None:
-    """Retrieve DOI metadata using DOI content negotiation."""
+    """Retrieve DOI metadata using DOI content negotiation.
+
+    Temporary failures (time-outs, connection errors, rate limiting and server
+    errors) are retried a few times with a growing pause, because a single
+    slow answer should not leave a correct DOI unconfirmed.
+    """
     normalized_doi = normalize_doi(doi)
     if not normalized_doi:
         return None
 
     url = DOI_RESOLVER_URL + quote(normalized_doi, safe="/")
-    try:
-        response = requests.get(
-            url,
-            headers={"Accept": DOI_METADATA_ACCEPT},
-            timeout=DOI_METADATA_TIMEOUT,
-        )
-        if response.status_code == 404:
-            return {"_lookup_error": "not_found"}
-        response.raise_for_status()
-        payload = response.json()
-    except (requests.RequestException, ValueError) as exc:
-        logger.info("Could not resolve metadata for DOI %s: %s", normalized_doi, exc)
-        return None
+    headers = {
+        "Accept": DOI_METADATA_ACCEPT,
+        "User-Agent": DOI_METADATA_USER_AGENT,
+    }
+    attempts = max(1, DOI_METADATA_RETRY_ATTEMPTS)
+    for attempt in range(1, attempts + 1):
+        try:
+            response = requests.get(
+                url,
+                headers=headers,
+                timeout=DOI_METADATA_TIMEOUT,
+            )
+            if response.status_code == 404:
+                return {"_lookup_error": "not_found"}
+            if response.status_code in DOI_METADATA_RETRY_STATUSES and attempt < attempts:
+                logger.info(
+                    "DOI resolver returned %s for %s (attempt %s/%s); retrying.",
+                    response.status_code, normalized_doi, attempt, attempts,
+                )
+                time.sleep(_retry_pause(response, attempt))
+                continue
+            response.raise_for_status()
+            payload = response.json()
+        except (requests.Timeout, requests.ConnectionError) as exc:
+            if attempt < attempts:
+                logger.info(
+                    "DOI lookup for %s failed (attempt %s/%s): %s; retrying.",
+                    normalized_doi, attempt, attempts, exc,
+                )
+                time.sleep(DOI_METADATA_RETRY_BACKOFF_SECONDS * attempt)
+                continue
+            logger.info("Could not resolve metadata for DOI %s: %s", normalized_doi, exc)
+            return None
+        except (requests.RequestException, ValueError) as exc:
+            logger.info("Could not resolve metadata for DOI %s: %s", normalized_doi, exc)
+            return None
 
-    return payload if isinstance(payload, dict) else None
+        return payload if isinstance(payload, dict) else None
+    return None
 
 
 def _check_metadata_match(
@@ -192,6 +260,14 @@ def verify_references_doi_identity(references: list[dict]) -> list[dict]:
     if unique_dois:
         with ThreadPoolExecutor(max_workers=MAX_CONCURRENT_DOI_LOOKUPS) as executor:
             metadata_by_doi.update(zip(unique_dois, executor.map(get_doi_metadata, unique_dois)))
+        # Second round: DOIs whose metadata could not be retrieved (usually
+        # because of rate limiting) are tried again one by one, more slowly.
+        failed_dois = [doi for doi in unique_dois if metadata_by_doi.get(doi) is None]
+        if failed_dois:
+            logger.info("Retrying metadata for %s DOI(s) one by one.", len(failed_dois))
+        for doi in failed_dois:
+            time.sleep(DOI_METADATA_SECOND_PASS_PAUSE_SECONDS)
+            metadata_by_doi[doi] = get_doi_metadata(doi)
 
     verified_references = []
     for reference in references:

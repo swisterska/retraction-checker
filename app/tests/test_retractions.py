@@ -131,3 +131,70 @@ def test_stale_dataset_does_not_confirm_non_retracted_publication(
         "not_verified",
         "missing_doi",
     ]
+
+
+@pytest.fixture
+def notice_service(tmp_path):
+    """Retraction Watch rows with different kinds of notices."""
+    csv_path = tmp_path / "notices.csv"
+    pd.DataFrame({
+        "OriginalPaperDOI": [
+            "10.1/retracted",
+            "10.1/concern",
+            "10.1/corrected",
+            "10.1/reinstated", "10.1/reinstated",
+            "10.1/retracted-again", "10.1/retracted-again",
+            "10.1/concern-then-retracted", "10.1/concern-then-retracted",
+        ],
+        "RetractionNature": [
+            "Retraction",
+            "Expression of concern",
+            "Correction",
+            "Retraction", "Reinstatement",
+            "Reinstatement", "Retraction",
+            "Expression of concern", "Retraction",
+        ],
+        "RetractionDate": [
+            "1/5/2020 0:00",
+            "2/5/2021 0:00",
+            "3/5/2022 0:00",
+            "1/1/2019 0:00", "6/1/2020 0:00",
+            "1/1/2019 0:00", "6/1/2020 0:00",
+            "1/1/2019 0:00", "6/1/2020 0:00",
+        ],
+        "Reason": ["Fraud;", None, None, "Error;", None, None, "Error;", None, "Fraud;"],
+    }).to_csv(csv_path, index=False)
+    return RetractionService(str(csv_path))
+
+
+@pytest.mark.parametrize("doi, retracted", [
+    ("10.1/retracted", True),
+    ("10.1/concern", False),
+    ("10.1/corrected", False),
+    ("10.1/reinstated", False),
+    ("10.1/retracted-again", True),
+    ("10.1/concern-then-retracted", True),
+])
+def test_only_current_retractions_count_as_retracted(notice_service, doi, retracted):
+    assert notice_service.is_retracted(doi) is retracted
+
+
+def test_non_retraction_notices_get_their_own_status(notice_service):
+    refs = [
+        {"doi": doi, "doi_identity_verified": True}
+        for doi in ("10.1/concern", "10.1/corrected", "10.1/reinstated", "10.1/retracted")
+    ]
+    concern, corrected, reinstated, retracted = notice_service.mark_retracted(refs)
+
+    assert concern["retracted"] is False
+    assert concern["verification_status"] == "not_verified"
+    assert "expression of concern" in concern["verification_note"]
+
+    assert corrected["verification_status"] == "verified"
+    assert "correction" in corrected["verification_note"]
+
+    assert reinstated["verification_status"] == "verified"
+    assert "reinstated" in reinstated["verification_note"]
+
+    assert retracted["verification_status"] == "retracted"
+    assert retracted["retraction_reason"] == "Fraud;"
