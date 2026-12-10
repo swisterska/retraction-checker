@@ -198,3 +198,40 @@ def test_non_retraction_notices_get_their_own_status(notice_service):
 
     assert retracted["verification_status"] == "retracted"
     assert retracted["retraction_reason"] == "Fraud;"
+
+
+def test_most_recent_notice_is_used_when_a_paper_is_not_retracted(tmp_path):
+    csv_path = tmp_path / "history.csv"
+    pd.DataFrame({
+        "OriginalPaperDOI": [
+            "10.1/concern-then-corrected", "10.1/concern-then-corrected",
+            "10.1/corrected-then-concern", "10.1/corrected-then-concern",
+            "10.1/concern-then-reinstated", "10.1/concern-then-reinstated",
+            "10.1/retracted-then-corrected", "10.1/retracted-then-corrected",
+            "10.1/same-day", "10.1/same-day",
+        ],
+        "RetractionNature": [
+            "Expression of concern", "Correction",
+            "Correction", "Expression of concern",
+            "Expression of concern", "Reinstatement",
+            "Retraction", "Correction",
+            "Correction", "Expression of concern",
+        ],
+        "RetractionDate": [
+            "1/1/2019 0:00", "6/1/2020 0:00",
+            "1/1/2019 0:00", "6/1/2020 0:00",
+            "1/1/2019 0:00", "6/1/2020 0:00",
+            "1/1/2019 0:00", "6/1/2020 0:00",
+            "1/1/2019 0:00", "1/1/2019 0:00",
+        ],
+    }).to_csv(csv_path, index=False)
+    service = RetractionService(str(csv_path))
+
+    assert service.get_notice("10.1/concern-then-corrected") == "correction"
+    assert service.get_notice("10.1/corrected-then-concern") == "expression_of_concern"
+    assert service.get_notice("10.1/concern-then-reinstated") == "reinstated"
+    # A later correction does not undo a retraction.
+    assert service.get_notice("10.1/retracted-then-corrected") == "retraction"
+    assert service.is_retracted("10.1/retracted-then-corrected") is True
+    # On the same day, the more serious notice is kept.
+    assert service.get_notice("10.1/same-day") == "expression_of_concern"

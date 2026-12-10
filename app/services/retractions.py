@@ -50,11 +50,22 @@ NOTICE_NOTES = {
 }
 
 
+# Used only to break ties between notices published on the same day.
+_NOTICE_SEVERITY = {
+    NOTICE_REINSTATED: 0,
+    NOTICE_CORRECTION: 1,
+    NOTICE_EXPRESSION_OF_CONCERN: 2,
+}
+
+
 def _current_notices(df: pd.DataFrame) -> dict[str, str]:
     """Return the current notice for every DOI, using all its Retraction Watch rows.
 
-    A retraction wins over corrections and expressions of concern, unless a
-    reinstatement was issued on or after the last retraction.
+    A retraction wins over all later corrections and expressions of concern,
+    unless a reinstatement was issued on or after the last retraction. For a
+    paper that is not retracted, the most recent notice is used, because a
+    later correction or reinstatement usually shows how an expression of
+    concern was resolved.
     """
     def last_date(kind):
         return df[df["notice"] == kind].groupby("doi")["notice_date"].max()
@@ -74,10 +85,18 @@ def _current_notices(df: pd.DataFrame) -> dict[str, str]:
         | (reinstated_after["reinstated"] >= reinstated_after["retracted"])
     )
 
-    current = pd.Series(None, index=present.index, dtype=object)
-    current[present[NOTICE_REINSTATED]] = NOTICE_REINSTATED
-    current[present[NOTICE_CORRECTION]] = NOTICE_CORRECTION
-    current[present[NOTICE_EXPRESSION_OF_CONCERN]] = NOTICE_EXPRESSION_OF_CONCERN
+    # Most recent notice other than a retraction; notices without a date count
+    # as the oldest, and on the same day the more serious notice is kept.
+    others = df[df["notice"] != NOTICE_RETRACTION].assign(
+        _date=lambda frame: frame["notice_date"].fillna(pd.Timestamp.min),
+        _severity=lambda frame: frame["notice"].map(_NOTICE_SEVERITY),
+    )
+    latest_other = (
+        others.sort_values(["doi", "_date", "_severity"])
+        .groupby("doi")["notice"].last()
+    )
+
+    current = latest_other.reindex(present.index).astype(object)
     current[present[NOTICE_RETRACTION] & ~reinstated_after] = NOTICE_RETRACTION
     current[present[NOTICE_RETRACTION] & reinstated_after] = NOTICE_REINSTATED
     return current.dropna().to_dict()

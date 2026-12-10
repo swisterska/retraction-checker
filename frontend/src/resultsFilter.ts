@@ -1,4 +1,4 @@
-import { hasExpressionOfConcern } from "./shared/helpers";
+import { hasExpressionOfConcern } from "./shared/helpers.ts";
 
 export type ResultsFilter =
   | "all"
