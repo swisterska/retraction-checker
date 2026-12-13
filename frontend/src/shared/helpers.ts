@@ -27,9 +27,9 @@ export function verificationLabel(
     case "missing_doi":
       return "Missing DOI";
     case "not_verified":
-      return "No retraction notice found";
+      return "Not confirmed";
     default:
-      return "No retraction notice found";
+      return "Not confirmed";
   }
 }
 
@@ -42,9 +42,9 @@ export function verificationInfo(status: Finding["verification_status"]): string
     case "missing_doi":
       return "No DOI was available, so this reference could not be checked automatically.";
     case "not_verified":
-      return "No active retraction notice was found in Retraction Watch. This reference is not flagged, but it should still be reviewed if the citation or DOI is uncertain.";
+      return "The DOI could not be confirmed to belong to the cited publication, or the retraction data were not up to date, so no retraction status is reported. Check this reference manually.";
     default:
-      return "No active retraction notice was found in Retraction Watch. This reference is not flagged, but it should still be reviewed if the citation or DOI is uncertain.";
+      return "The DOI could not be confirmed to belong to the cited publication, or the retraction data were not up to date, so no retraction status is reported. Check this reference manually.";
   }
 }
 

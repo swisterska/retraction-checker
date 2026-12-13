@@ -125,7 +125,8 @@ def run_server(app, port):
     
     worker = start_analysis_worker()
     try:
-        app.run(host="127.0.0.1", port=port)
+        # HOST=0.0.0.0 is set in Docker, so that the frontend container can reach the backend.
+        app.run(host=os.environ.get("HOST", "127.0.0.1"), port=port)
     finally:
         if worker is not None and worker.poll() is None:
             worker.terminate()

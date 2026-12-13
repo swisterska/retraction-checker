@@ -78,7 +78,7 @@ const STATUSES = [
     action: "Open the retraction notice and decide whether to keep, replace or comment on this citation.",
   },
   {
-    label: "No retraction notice found",
+    label: "Not confirmed",
     icon: "?",
     tone: "unknown",
     badge: "clear",

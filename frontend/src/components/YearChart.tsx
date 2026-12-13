@@ -1,7 +1,10 @@
 import { useMemo, useState } from "react";
 import type { Finding } from "../shared/types";
+import { hasExpressionOfConcern } from "../shared/helpers";
 
-type Status = Finding["verification_status"];
+/** Chart status: the stored status, with expressions of concern shown separately,
+ * as in the list of references. */
+type Status = Finding["verification_status"] | "concern";
 
 /** Stack order from the baseline up. Chosen so neighbouring colors stay
  * distinguishable with color-vision deficiency (checked with the palette
@@ -10,6 +13,7 @@ const SEGMENTS: { status: Status; label: string; color: string }[] = [
   { status: "verified", label: "Verified", color: "#3d8a62" },
   { status: "missing_doi", label: "Missing DOI", color: "#e0a526" },
   { status: "retracted", label: "Retracted", color: "#dc3c3d" },
+  { status: "concern", label: "Expression of concern", color: "#5b8fd6" },
   { status: "not_verified", label: "Not confirmed", color: "#a7b1ab" },
 ];
 
@@ -41,14 +45,16 @@ export function matchesYear(finding: Finding, selection: YearSelection): boolean
 }
 
 function emptyCounts(): Record<Status, number> {
-  return { verified: 0, missing_doi: 0, retracted: 0, not_verified: 0 };
+  return { verified: 0, missing_doi: 0, retracted: 0, concern: 0, not_verified: 0 };
 }
 
 function groupByYear(findings: Finding[]): YearGroup[] {
   const byYear = new Map<number, Record<Status, number>>();
   const noYear = emptyCounts();
   for (const finding of findings) {
-    const status = finding.verification_status ?? "not_verified";
+    const status: Status = hasExpressionOfConcern(finding)
+      ? "concern"
+      : (finding.verification_status ?? "not_verified");
     if (typeof finding.year === "number" && finding.year > 0) {
       const counts = byYear.get(finding.year) ?? emptyCounts();
       counts[status] += 1;
@@ -153,6 +159,8 @@ export function YearChart({
             {percent(summary.counts.verified, summary.total)}% verified
             {summary.counts.retracted > 0 &&
               ` · ${summary.counts.retracted} retracted`}
+            {summary.counts.concern > 0 &&
+              ` · ${summary.counts.concern} expression of concern`}
             {summary.counts.missing_doi > 0 &&
               ` · ${summary.counts.missing_doi} missing DOI`}
             {summary.counts.not_verified > 0 &&

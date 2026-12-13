@@ -1,5 +1,6 @@
-version: "3"
-
+# Starts the whole Retraction Checker application:
+#   docker compose up --build
+# Then open http://localhost:5173 (test e-mails: http://localhost:8025).
 services:
   grobid:
     image: grobid/grobid:0.9.1-crf
@@ -11,3 +12,29 @@ services:
     ports:
       - "1025:1025"
       - "8025:8025"
+
+  backend:
+    build: .
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      PORT: "5003"
+      GROBID_URL: http://grobid:8070/api/processReferences
+      RETRACTIONS_CSV_PATH: /app/data/retractions.csv
+    volumes:
+      - ./instance:/app/instance
+      - ./uploads:/app/uploads
+      - retraction-data:/app/data
+    depends_on:
+      - grobid
+      - mailhog
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+volumes:
+  retraction-data:

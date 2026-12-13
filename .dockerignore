@@ -1,0 +1,14 @@
+.git
+.venv
+.env
+.env.*
+**/__pycache__
+.pytest_cache
+frontend
+instance
+uploads
+backups
+outputs
+retractions.csv
+references*.json
+*.pdf

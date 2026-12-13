@@ -4,6 +4,23 @@ import textwrap
 import unicodedata
 
 
+# The same status names as in the web report (frontend/src/shared/helpers.ts).
+STATUS_LABELS = {
+    "retracted": "Retracted",
+    "verified": "Verified",
+    "missing_doi": "Missing DOI",
+    "not_verified": "Not confirmed",
+}
+CONCERN_NOTE_PREFIX = "Retraction Watch lists an expression of concern"
+
+
+def status_label(status: str, note: str | None = None) -> str:
+    """Return the status name shown to the user for a stored status."""
+    if note and note.startswith(CONCERN_NOTE_PREFIX):
+        return "Expression of concern"
+    return STATUS_LABELS.get(status, "Not confirmed")
+
+
 def _pdf_text(value):
     text = unicodedata.normalize("NFKD", str(value or ""))
     text = text.encode("ascii", "ignore").decode("ascii")
@@ -37,7 +54,7 @@ def create_guest_report_pdf(report):
             lines.extend(_wrap(byline))
         doi = item.get("doi") or "Missing DOI"
         lines.extend(_wrap(f"DOI: {doi}"))
-        lines.extend(_wrap(f"Status: {status.replace('_', ' ').title()}"))
+        lines.extend(_wrap(f"Status: {status_label(status, item.get('verification_note'))}"))
         note = item.get("verification_note")
         if note:
             lines.extend(_wrap(f"Note: {note}"))

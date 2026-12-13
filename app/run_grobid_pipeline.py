@@ -23,7 +23,10 @@ PROJECT_ROOT = os.path.abspath(
     os.path.join(os.path.dirname(__file__), "..")
 )
 
-CSV_PATH = os.path.join(PROJECT_ROOT, "retractions.csv")
+# In Docker the dataset is kept in a volume, so its path can be set with an environment variable.
+CSV_PATH = os.environ.get(
+    "RETRACTIONS_CSV_PATH", os.path.join(PROJECT_ROOT, "retractions.csv")
+)
 
 
 def process_pdf(pdf_path: str) -> list[dict]:

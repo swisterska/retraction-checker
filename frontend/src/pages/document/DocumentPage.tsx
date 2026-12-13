@@ -208,7 +208,7 @@ export function DocumentPage({ guest = false }: { guest?: boolean }) {
     { value: "verified", label: "Verified" },
     { value: "unchecked", label: "Couldn’t be checked automatically" },
     { value: "missing_doi", label: "Missing DOI" },
-    { value: "not_verified", label: "No retraction notice found" },
+    { value: "not_verified", label: "Not confirmed" },
   ];
 
   const sortOptions: Array<{ value: ResultsSort; label: string }> = [
@@ -437,9 +437,9 @@ export function DocumentPage({ guest = false }: { guest?: boolean }) {
                   retraction status could not be confirmed.
                 </li>
                 <li>
-                  <strong>No retraction notice found</strong> — no active
-                  retraction warning was found, but this should still be checked
-                  manually if the citation or DOI looks uncertain.
+                  <strong>Not confirmed</strong> — the DOI could not be confirmed
+                  to belong to the cited publication (or the retraction data were
+                  not up to date), so the reference should be checked manually.
                 </li>
               </ul>
             </div>
@@ -465,7 +465,7 @@ export function DocumentPage({ guest = false }: { guest?: boolean }) {
                   verified: "Verified",
                   unchecked: "Couldn’t be checked automatically",
                   missing_doi: "Missing DOI",
-                  not_verified: "No retraction notice found",
+                  not_verified: "Not confirmed",
                 };
                 const label = labelByFilter[filter];
                 return (
